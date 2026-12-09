@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "sources",
+  "description": "Chat source windows load live chat sites. They may only hand captured messages to the app; each command also checks the calling window.",
+  "windows": ["src-*"],
+  "remote": {
+    "urls": ["https://*"]
+  },
+  "permissions": ["allow-ingest", "allow-capture-settings", "allow-source-ready"]
+}

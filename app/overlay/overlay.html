@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat overlay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link id="fontlink" rel="stylesheet" href="">
+<style>
+	html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+	body {
+		font-family: var(--font), "Segoe UI", system-ui, sans-serif, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol";
+		font-size: var(--font-size); font-weight: var(--font-weight); line-height: var(--line-height);
+		color: var(--text);
+	}
+	#wrap { position: absolute; inset: 0; transform-origin: var(--origin); transform: scale(var(--scale)); width: calc(100% / var(--scale)); height: calc(100% / var(--scale)); }
+	#chat {
+		height: 100%; box-sizing: border-box; padding: 10px;
+		display: flex; flex-direction: column; gap: var(--gap);
+		justify-content: flex-end; align-items: flex-start; overflow: hidden;
+	}
+	body.pos-top #chat { justify-content: flex-start; }
+	body.align-center #chat { align-items: center; }
+	body.align-right #chat { align-items: flex-end; }
+
+	.msg {
+		--accent: var(--border-color);
+		position: relative; box-sizing: border-box; max-width: var(--width);
+		display: flex; gap: 10px; align-items: flex-start;
+		padding: var(--padding); border-radius: var(--radius);
+		background: var(--bg); color: var(--text);
+		border: var(--border-width) solid var(--border-color);
+		box-shadow: 0 calc(var(--shadow) / 3) var(--shadow) rgba(0, 0, 0, calc(var(--shadow-on) * .45));
+		text-shadow: var(--outline);
+		flex-shrink: 0; overflow-wrap: anywhere;
+	}
+	body.accent .msg { border-color: var(--accent); }
+	body.align-right .msg { flex-direction: row-reverse; text-align: right; }
+	body.align-center .msg { text-align: center; }
+
+	/* themes */
+	body.theme-glass .msg { backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); border-color: rgba(255,255,255,.28); }
+	body.theme-glass.accent .msg { border-color: var(--accent); }
+	body.theme-card .msg { border-bottom-width: calc(var(--border-width) + 4px); }
+	body.theme-minimal .msg { box-shadow: none; padding-left: 0; padding-right: 0; }
+	body.theme-neon .msg { box-shadow: 0 0 calc(var(--shadow) + 4px) var(--accent), inset 0 0 12px rgba(0,0,0,.6); }
+	body.theme-neon .name { text-shadow: 0 0 8px currentColor; }
+	body.theme-outline .msg { background: var(--bg); box-shadow: 6px 6px 0 var(--accent); }
+	body.theme-stripe .msg { border: 0; border-left: max(4px, var(--border-width)) solid var(--accent); }
+
+	.avatar { width: var(--avatar); height: var(--avatar); flex: none; object-fit: cover; border-radius: 50%; background: rgba(255,255,255,.08); }
+	body.avatar-rounded .avatar { border-radius: 22%; }
+	body.avatar-square .avatar { border-radius: 0; }
+	body.no-avatar .avatar { display: none; }
+
+	.body { min-width: 0; }
+	.head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: var(--name-size); }
+	body.align-right .head { justify-content: flex-end; }
+	body.align-center .head { justify-content: center; }
+	body.name-inline .body { display: block; }
+	body.name-inline .head { display: inline-flex; margin-right: .4em; vertical-align: baseline; }
+	body.name-inline .name::after { content: ":"; }
+	.name { font-weight: 800; color: var(--name-color, var(--user-color)); }
+	.picon { height: 1.05em; width: 1.05em; object-fit: contain; }
+	.badges { display: inline-flex; gap: 3px; align-items: center; }
+	.badges img, .badges svg { height: 1em; width: auto; }
+	.member { font-size: .78em; opacity: .85; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.14); }
+	body.no-name .name, body.no-icon .picon, body.no-badges .badges, body.no-member .member { display: none; }
+	.text img { height: var(--emote); vertical-align: middle; }
+	.text img.content { height: auto; max-height: 160px; max-width: 100%; display: block; margin-top: 6px; border-radius: 8px; }
+	.amount { display: inline-block; margin-top: 4px; font-weight: 900; color: #1a1300; background: var(--donation); padding: 1px 8px; border-radius: 999px; font-size: .9em; text-shadow: none; }
+	.msg.donation { border-color: var(--donation) !important; box-shadow: 0 0 0 2px var(--donation), 0 4px 18px rgba(0,0,0,.4); }
+	.msg.member-hl { border-color: var(--member) !important; box-shadow: 0 0 0 2px var(--member); }
+	.kw { color: var(--keyword); font-weight: 900; }
+	.event-line { font-style: italic; opacity: .9; }
+
+	/* animation */
+	.msg.in { animation: var(--anim-in) var(--dur) cubic-bezier(.2,.8,.2,1) both; }
+	.msg.out { animation: var(--anim-out) var(--dur) ease-in both; }
+	@keyframes fade { from { opacity: 0; } }
+	@keyframes slide-left { from { opacity: 0; transform: translateX(-40px); } }
+	@keyframes slide-right { from { opacity: 0; transform: translateX(40px); } }
+	@keyframes slide-up { from { opacity: 0; transform: translateY(24px); } }
+	@keyframes pop { 0% { opacity: 0; transform: scale(.6); } 70% { transform: scale(1.05); } }
+	@keyframes bounce { 0% { opacity: 0; transform: translateY(30px); } 55% { opacity: 1; transform: translateY(-8px); } 75% { transform: translateY(3px); } }
+	@keyframes out-fade { to { opacity: 0; } }
+	@keyframes out-shrink { to { opacity: 0; transform: scale(.7); } }
+	@keyframes out-slide { to { opacity: 0; transform: translateX(-60px); } }
+	#status { position: fixed; top: 6px; left: 6px; font: 12px system-ui; color: #fff; background: rgba(200,40,60,.85); padding: 3px 8px; border-radius: 6px; display: none; }
+	body.preview #status.show { display: block; }
+</style>
+<style id="custom"></style>
+</head>
+<body>
+<div id="wrap"><div id="chat"></div></div>
+<div id="status">Not connected to the app</div>
+<script src="/schema.js"></script>
+<script>
+(function () {
+	var S = window.REALLINE;
+	var params = new URLSearchParams(location.search);
+	var preview = params.has("preview");
+	if (preview) document.body.classList.add("preview");
+	var chat = document.getElementById("chat");
+	var cfg = S.withDefaults({});
+	var loadedFont = "";
+
+	function hexToRgba(hex, alpha) {
+		var h = String(hex || "#000").replace("#", "");
+		if (h.length === 3) h = h.split("").map(function (c) { return c + c; }).join("");
+		var n = parseInt(h, 16) || 0;
+		return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + alpha + ")";
+	}
+
+	function applyConfig(raw) {
+		cfg = S.withDefaults(raw);
+		var st = document.documentElement.style;
+		st.setProperty("--font", '"' + cfg.fontFamily + '"');
+		st.setProperty("--font-size", cfg.fontSize + "px");
+		st.setProperty("--font-weight", cfg.fontWeight);
+		st.setProperty("--line-height", cfg.lineHeight);
+		st.setProperty("--text", cfg.textColor);
+		st.setProperty("--bg", hexToRgba(cfg.bgColor, cfg.bgOpacity / 100));
+		st.setProperty("--radius", cfg.radius + "px");
+		st.setProperty("--padding", cfg.padding + "px " + Math.round(cfg.padding * 1.3) + "px");
+		st.setProperty("--border-width", cfg.borderWidth + "px");
+		st.setProperty("--border-color", cfg.borderWidth > 0 || cfg.theme === "stripe" ? cfg.borderColor : "transparent");
+		st.setProperty("--shadow", cfg.shadow + "px");
+		st.setProperty("--shadow-on", cfg.shadow > 0 ? 1 : 0);
+		var o = cfg.textOutline, oc = cfg.outlineColor;
+		st.setProperty("--outline", o > 0 ? [[-o, -o], [o, -o], [-o, o], [o, o], [0, o], [0, -o], [o, 0], [-o, 0]].map(function (p) { return p[0] + "px " + p[1] + "px 0 " + oc; }).join(",") : "none");
+		st.setProperty("--emote", (cfg.emoteSize / 100) + "em");
+		st.setProperty("--name-size", (cfg.nameSize / 100) + "em");
+		st.setProperty("--avatar", cfg.avatarSize + "px");
+		st.setProperty("--gap", cfg.gap + "px");
+		st.setProperty("--width", cfg.width + "%");
+		st.setProperty("--scale", cfg.scale / 100);
+		st.setProperty("--origin", (cfg.position === "top" ? "top " : "bottom ") + cfg.align);
+		st.setProperty("--dur", cfg.animDuration + "ms");
+		st.setProperty("--anim-in", cfg.animIn);
+		st.setProperty("--anim-out", cfg.animOut === "none" ? "none" : "out-" + cfg.animOut);
+		st.setProperty("--donation", cfg.donationColor);
+		st.setProperty("--member", cfg.memberColor);
+		st.setProperty("--keyword", cfg.keywordColor);
+		if (cfg.nameColorMode === "custom") st.setProperty("--name-color", cfg.nameColor); else st.removeProperty("--name-color");
+
+		var b = document.body;
+		b.className = (preview ? "preview " : "") + "theme-" + cfg.theme + " pos-" + cfg.position + " align-" + cfg.align + " avatar-" + cfg.avatarShape;
+		[["no-avatar", !cfg.showAvatar], ["no-name", !cfg.showName], ["no-icon", !cfg.showPlatformIcon], ["no-badges", !cfg.showBadges],
+		 ["no-member", !cfg.showMembership], ["name-inline", !cfg.nameOwnLine], ["accent", cfg.usePlatformAccent]].forEach(function (p) {
+			if (p[1]) b.classList.add(p[0]);
+		});
+
+		if (S.SYSTEM_FONTS.indexOf(cfg.fontFamily) === -1 && loadedFont !== cfg.fontFamily) {
+			loadedFont = cfg.fontFamily;
+			document.getElementById("fontlink").href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(cfg.fontFamily) + ":wght@300;400;500;600;700;800;900&display=swap";
+		}
+		document.getElementById("custom").textContent = cfg.customCss || "";
+		chat.querySelectorAll(".msg").forEach(function (m) { m.style.setProperty("--user-color", userColor(m._data || {})); });
+	}
+
+	function listOf(s) { return String(s || "").split(",").map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean); }
+	function platformColor(type) { return S.PLATFORM_COLORS[type] || "#7c5cff"; }
+	function userColor(d) {
+		if (cfg.nameColorMode === "platform") return platformColor(d.type);
+		if (d.nameColor) return d.nameColor;
+		var h = 0, n = String(d.chatname || "");
+		for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
+		return "hsl(" + (h % 360) + ",85%,72%)";
+	}
+
+	var DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, LINK: 1, META: 1, FORM: 1, INPUT: 1, BUTTON: 1, VIDEO: 1, AUDIO: 1 };
+	function cleanHtml(html) {
+		var t = document.createElement("template");
+		t.innerHTML = html;
+		(function walk(node) {
+			Array.prototype.slice.call(node.children).forEach(function (el) {
+				if (DROP[el.tagName]) { el.remove(); return; }
+				Array.prototype.slice.call(el.attributes).forEach(function (a) {
+					var n = a.name.toLowerCase(), v = String(a.value).trim().toLowerCase();
+					if (n.indexOf("on") === 0 || n === "style" || ((n === "src" || n === "href" || n === "xlink:href") && v.indexOf("javascript:") === 0)) el.removeAttribute(a.name);
+				});
+				walk(el);
+			});
+		})(t.content);
+		return t.content;
+	}
+
+	function highlightKeywords(root, words) {
+		if (!words.length) return;
+		var re = new RegExp("\\b(" + words.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")\\b", "gi");
+		var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+		while (walker.nextNode()) nodes.push(walker.currentNode);
+		var hit = false;
+		nodes.forEach(function (tn) {
+			if (!re.test(tn.nodeValue)) return;
+			re.lastIndex = 0; hit = true;
+			var span = document.createElement("span");
+			span.innerHTML = tn.nodeValue.replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }).replace(re, '<span class="kw">$1</span>');
+			tn.parentNode.replaceChild(span, tn);
+		});
+		return hit;
+	}
+
+	function textOf(html) { var d = document.createElement("div"); d.innerHTML = html || ""; return d.textContent || ""; }
+	// Emotes and emoji often arrive as images with no text at all; they still count as a message.
+	function hasPictures(html) { return /<(img|svg)[\s>]/i.test(String(html || "")); }
+
+	function shouldShow(d) {
+		if (!d || typeof d !== "object") return false;
+		var msgText = textOf(d.chatmessage).trim();
+		if (d.event && !d.hasDonation && !cfg.showEvents) return false;
+		// Notices with no one behind them (pinned messages, highlights) aren't chat lines.
+		if (d.event && !d.chatname && !d.hasDonation) return false;
+		if ((d.event === "joined" || d.event === "liked") && !cfg.showJoins) return false;
+		if (!msgText && !hasPictures(d.chatmessage) && !d.hasDonation && !d.contentimg && !(d.event && cfg.showEvents)) return false;
+		if (cfg.hideCommands && msgText.charAt(0) === "!") return false;
+		if (listOf(cfg.hideUsers).indexOf(String(d.chatname || "").toLowerCase()) !== -1) return false;
+		var only = listOf(cfg.onlyPlatforms);
+		if (only.length && only.indexOf(String(d.type || "").toLowerCase()) === -1) return false;
+		return true;
+	}
+
+	// Cuts a message to `max` characters of text, keeping its emotes.
+	function shorten(root, max) {
+		var left = max, walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+		while (walker.nextNode()) nodes.push(walker.currentNode);
+		nodes.forEach(function (tn) {
+			if (left <= 0) { tn.nodeValue = ""; return; }
+			if (tn.nodeValue.length > left) tn.nodeValue = tn.nodeValue.slice(0, left) + "…";
+			left -= tn.nodeValue.length;
+		});
+	}
+
+	function makeBadge(b) {
+		if (typeof b === "string") { var i = document.createElement("img"); i.src = b; return i; }
+		if (b && b.type === "img" && b.src) { var j = document.createElement("img"); j.src = b.src; return j; }
+		if (b && b.type === "svg" && b.html) { var s = document.createElement("span"); s.appendChild(cleanHtml(b.html)); return s; }
+		return null;
+	}
+
+	// A moderator removed someone's messages (timeout or ban): take them off the overlay too.
+	function removeDeleted(meta) {
+		if (!meta || !meta.chatname) return;
+		var who = String(meta.chatname).toLowerCase();
+		Array.prototype.slice.call(chat.children).forEach(function (el) {
+			var x = el._data;
+			if (x && String(x.chatname || "").toLowerCase() === who && (!meta.type || x.type === meta.type)) el.remove();
+		});
+	}
+
+	function render(d) {
+		if (!shouldShow(d)) return;
+		var el = document.createElement("div");
+		el.className = "msg in";
+		el._data = d;
+		el.style.setProperty("--accent", platformColor(d.type));
+		el.style.setProperty("--user-color", userColor(d));
+
+		var av = document.createElement("img");
+		av.className = "avatar";
+		av.src = d.chatimg || "/icons/unknown.png";
+		av.onerror = function () { av.style.visibility = "hidden"; };
+		el.appendChild(av);
+
+		var body = document.createElement("div"); body.className = "body";
+		var head = document.createElement("div"); head.className = "head";
+		if (d.type) {
+			var pi = document.createElement("img"); pi.className = "picon"; pi.alt = "";
+			pi.src = "/icons/" + encodeURIComponent(d.type) + ".png";
+			pi.onerror = function () { pi.onerror = null; pi.src = "https://socialstream.ninja/sources/images/" + encodeURIComponent(d.type) + ".png"; };
+			head.appendChild(pi);
+		}
+		if (Array.isArray(d.chatbadges) && d.chatbadges.length) {
+			var bs = document.createElement("span"); bs.className = "badges";
+			d.chatbadges.slice(0, 6).forEach(function (b) { var x = makeBadge(b); if (x) bs.appendChild(x); });
+			head.appendChild(bs);
+		}
+		var nm = document.createElement("span"); nm.className = "name"; nm.textContent = d.chatname || "";
+		head.appendChild(nm);
+		var memberText = d.membership || d.subtitle;
+		if (memberText && typeof memberText === "string") {
+			var mb = document.createElement("span"); mb.className = "member"; mb.textContent = textOf(memberText).slice(0, 40);
+			head.appendChild(mb);
+		}
+		body.appendChild(head);
+
+		var tx = document.createElement("div"); tx.className = "text";
+		if (d.textonly) tx.textContent = d.chatmessage || "";
+		else tx.appendChild(cleanHtml(d.chatmessage || ""));
+		if (cfg.maxLength > 0 && (tx.textContent || "").length > cfg.maxLength) shorten(tx, cfg.maxLength);
+		if (d.event && !d.chatmessage) { tx.textContent = String(d.event).replace(/_/g, " "); tx.classList.add("event-line"); }
+		if (d.contentimg && typeof d.contentimg === "string" && /^https?:/.test(d.contentimg)) {
+			var ci = document.createElement("img"); ci.className = "content"; ci.src = d.contentimg; tx.appendChild(ci);
+		}
+		if (highlightKeywords(tx, listOf(cfg.keywords))) el.classList.add("keyword");
+		body.appendChild(tx);
+
+		if (d.hasDonation) {
+			var am = document.createElement("span"); am.className = "amount"; am.textContent = textOf(d.hasDonation);
+			body.appendChild(am);
+			if (cfg.highlightDonations) el.classList.add("donation");
+		}
+		if (cfg.highlightMembers && (d.membership || d.member)) el.classList.add("member-hl");
+		el.appendChild(body);
+
+		if (cfg.position === "top") chat.insertBefore(el, chat.firstChild); else chat.appendChild(el);
+		setTimeout(function () { el.classList.remove("in"); }, cfg.animDuration + 50);
+		trim();
+		if (cfg.lifetime > 0) setTimeout(function () { removeMsg(el); }, cfg.lifetime * 1000);
+	}
+
+	function removeMsg(el) {
+		if (!el.parentNode || el._leaving) return;
+		el._leaving = true;
+		if (cfg.animOut === "none") { el.remove(); return; }
+		el.classList.remove("in"); el.classList.add("out");
+		setTimeout(function () { el.remove(); }, cfg.animDuration);
+	}
+
+	function trim() {
+		var list = Array.prototype.filter.call(chat.children, function (m) { return !m._leaving; });
+		var extra = list.length - cfg.maxMessages;
+		if (extra <= 0) return;
+		var oldest = cfg.position === "top" ? list.slice(-extra) : list.slice(0, extra);
+		// Remove at once so the list never grows past the limit, even with a long exit animation.
+		oldest.forEach(function (m) { m._leaving = true; m.remove(); });
+	}
+
+	function handle(packet) {
+		if (!packet || typeof packet !== "object") return;
+		if (packet.kind === "config") applyConfig(packet.data);
+		else if (packet.kind === "message") {
+			if (packet.data && packet.data.event === "delete") removeDeleted(packet.data.meta);
+			else render(packet.data);
+		}
+		else if (packet.kind === "clear") chat.innerHTML = "";
+	}
+
+	// Editor preview: the app sends config and demo messages straight to this frame.
+	window.addEventListener("message", function (e) {
+		if (preview && e.data && e.data.realline) handle(e.data.realline);
+	});
+
+	var statusEl = document.getElementById("status");
+	function connect() {
+		var es = new EventSource(preview ? "/events?preview=1" : "/events");
+		es.onopen = function () { statusEl.classList.remove("show"); };
+		es.onmessage = function (e) { try { handle(JSON.parse(e.data)); } catch (err) {} };
+		es.onerror = function () { statusEl.classList.add("show"); };
+	}
+	applyConfig({});
+	connect();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Reference checkouts (separate git repos; re-clone as needed)
+/upstream/
+/ssn_app/
+
+# Build output
+/RealLine.exe
+/dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+
+# Local tooling
+.claude/

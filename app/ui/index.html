@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RealLine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;700&family=Lexend:wght@600&family=Nunito:wght@700&family=Poppins:wght@500;700&family=Press+Start+2P&family=Rubik:wght@500;700&family=VT323&display=swap">
+</head>
+<body>
+<!-- Line icons (24×24, stroke = currentColor) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+	<defs>
+		<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></symbol>
+		<symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+		<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.8-9-7.8z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol>
+		<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+		<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+		<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+		<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+		<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+		<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.5 2 12 2 12s3.5 7 10 7c1.9 0 3.5-.6 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+		<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
+		<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+		<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+		<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+		<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+		<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+		<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></symbol>
+		<symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/></symbol>
+		<symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></symbol>
+		<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+		<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/></symbol>
+		<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+		<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></symbol>
+		<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></symbol>
+		<symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+	</defs>
+</svg>
+
+<header id="topbar">
+	<div class="brand"><img src="logo.png" alt=""><span>RealLine</span></div>
+	<nav class="tabs" aria-label="Main">
+		<button class="tab" data-page="sources" aria-current="page">Sources<span class="count" id="source-count" hidden></span></button>
+		<button class="tab" data-page="editor">Chat Overlay Editor</button>
+	</nav>
+	<div class="spacer"></div>
+	<div class="obs">
+		<span class="obs-state" title="Shows whether OBS has your overlay open"><span class="dot" id="obs-dot"></span><span id="obs-status" role="status">OBS not connected</span></span>
+		<code class="url" id="overlay-url" title="Overlay link for an OBS Browser source">http://127.0.0.1:8789/overlay</code>
+		<button class="btn sm" id="obs-copy"><svg class="i"><use href="#i-copy"/></svg><span class="label">Copy link</span></button>
+		<button class="btn ghost icon sm" id="obs-how" aria-label="How to add RealLine to OBS" title="How to add to OBS"><svg class="i"><use href="#i-help"/></svg></button>
+	</div>
+</header>
+
+<main>
+	<!-- Sources -->
+	<section id="page-sources" class="page active" aria-labelledby="sources-title">
+		<h1 id="sources-title" class="vh">Sources</h1>
+		<div class="sources-main">
+			<section aria-labelledby="add-h">
+				<h2 id="add-h">Add a source</h2>
+				<p class="sub">Pick where you stream. RealLine opens its chat in a small window and reads new messages from it.</p>
+				<div id="platforms" class="platforms"></div>
+			</section>
+			<section aria-labelledby="list-h">
+				<div class="row between list-head">
+					<h2 id="list-h">Your sources</h2>
+				</div>
+				<ul id="source-list" class="source-list" aria-labelledby="list-h" hidden></ul>
+				<p id="no-sources" class="empty">No sources yet. Pick a platform above to start reading chat.</p>
+			</section>
+		</div>
+		<aside class="feed" aria-labelledby="feed-title">
+			<div class="feed-head">
+				<h2 id="feed-title">Live chat</h2>
+				<div class="row gap-8">
+					<button class="btn secondary sm" id="feed-test" title="Shows a sample message on your overlay in OBS"><svg class="i"><use href="#i-send"/></svg>Test message</button>
+					<button class="btn ghost sm" id="feed-clear" title="Removes the messages currently on your overlay">Clear overlay</button>
+				</div>
+			</div>
+			<ul class="msg-list" id="feed"></ul>
+			<p class="empty pad" id="feed-empty">Messages from your sources show up here.</p>
+		</aside>
+	</section>
+
+	<!-- Overlay editor -->
+	<section id="page-editor" class="page" aria-labelledby="editor-title">
+		<h1 id="editor-title" class="vh">Chat Overlay Editor</h1>
+		<div class="editor">
+			<div class="controls">
+				<div class="controls-head">
+					<div class="seg wide" role="radiogroup" aria-label="Settings shown" id="mode-seg">
+						<button role="radio" aria-checked="true" data-mode="simple">Simple</button>
+						<button role="radio" aria-checked="false" data-mode="all" tabindex="-1">All settings</button>
+					</div>
+					<button class="btn ghost icon sm" id="undo" aria-label="Undo" title="Undo"><svg class="i"><use href="#i-undo"/></svg></button>
+					<button class="btn ghost icon sm" id="redo" aria-label="Redo" title="Redo"><svg class="i"><use href="#i-redo"/></svg></button>
+					<button class="btn ghost icon sm" id="overlay-more" aria-label="More options" aria-haspopup="menu" title="More options"><svg class="i"><use href="#i-more"/></svg></button>
+				</div>
+
+				<section class="looks" aria-labelledby="looks-title">
+					<div class="row between">
+						<h2 id="looks-title">Looks</h2>
+						<button class="btn ghost sm" id="save-look"><svg class="i"><use href="#i-save"/></svg>Save current</button>
+					</div>
+					<div class="look-grid" id="look-grid"></div>
+				</section>
+
+				<div class="field-search" id="field-search-wrap" hidden>
+					<svg class="i"><use href="#i-search"/></svg>
+					<input id="field-search" type="search" placeholder="Find a setting" aria-label="Find a setting">
+				</div>
+				<div id="fields"></div>
+				<p class="empty pad" id="fields-none" hidden>No setting matches that.</p>
+			</div>
+
+			<div class="stage-wrap">
+				<div class="stage-toolbar">
+					<label class="inline-field">Background
+						<select id="bg-choice">
+							<option value="checker">Checkerboard</option>
+							<option value="game">Game scene</option>
+							<option value="dark">Dark</option>
+							<option value="light">Light</option>
+							<option value="green">Green screen</option>
+						</select>
+					</label>
+					<label class="inline-field" title="Match the width of your Browser source in OBS">Width
+						<select id="size-choice">
+							<option value="400">400 px</option>
+							<option value="600" selected>600 px</option>
+							<option value="900">900 px</option>
+							<option value="0">Fit</option>
+						</select>
+					</label>
+					<span class="spacer"></span>
+					<div class="switch-row compact">
+						<span id="demo-auto-label">Demo chat</span>
+						<button class="switch" role="switch" aria-checked="true" aria-labelledby="demo-auto-label" id="demo-auto"><span></span></button>
+					</div>
+					<button class="btn ghost icon sm" id="demo-more" aria-label="Demo options" aria-haspopup="menu" title="Demo options"><svg class="i"><use href="#i-more"/></svg></button>
+				</div>
+				<div id="stage" class="stage bg-checker">
+					<div id="frame-box" class="frame-box">
+						<iframe id="preview" title="Overlay preview"></iframe>
+					</div>
+				</div>
+				<div class="stage-note">
+					<p>Changes save automatically and update OBS live. Demo chat only shows here.</p>
+					<button class="btn secondary sm" id="demo-obs" title="Shows a sample message on your overlay in OBS"><svg class="i"><use href="#i-send"/></svg>Test in OBS</button>
+				</div>
+			</div>
+		</div>
+	</section>
+</main>
+
+<!-- Add source -->
+<dialog id="add-dialog" aria-labelledby="add-title">
+	<form id="add-form" novalidate>
+		<div class="dialog-head">
+			<img id="add-icon" alt="" class="platform-icon">
+			<h2 id="add-title">Add source</h2>
+			<button type="button" class="btn ghost icon sm" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+		</div>
+		<label for="add-input" id="add-label">Channel</label>
+		<input id="add-input" autocomplete="off" spellcheck="false" aria-describedby="add-hint add-error">
+		<p class="hint" id="add-hint"></p>
+		<p class="error" id="add-error" role="alert"></p>
+		<p class="opens" id="add-opens" hidden></p>
+		<label for="add-name">Name in RealLine <span class="optional">(optional)</span></label>
+		<input id="add-name" autocomplete="off">
+		<div class="dialog-actions">
+			<button type="button" class="btn ghost" data-close>Cancel</button>
+			<button type="submit" class="btn" id="add-ok">Add source</button>
+		</div>
+	</form>
+</dialog>
+
+<!-- How to add to OBS -->
+<dialog id="obs-dialog" aria-labelledby="obs-title">
+	<div class="dialog-head">
+		<h2 id="obs-title">Add RealLine to OBS</h2>
+		<button class="btn ghost icon sm" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+	</div>
+	<ol class="how">
+		<li>
+			<p>Copy your overlay link.</p>
+			<div class="link-row"><code id="obs-link">http://127.0.0.1:8789/overlay</code><button class="btn sm" id="obs-dialog-copy"><svg class="i"><use href="#i-copy"/></svg><span class="label">Copy link</span></button></div>
+		</li>
+		<li><p>In OBS, find the <strong>Sources</strong> box, click <strong>+</strong> and choose <strong>Browser</strong>.</p></li>
+		<li><p>Name it <strong>RealLine chat</strong> and click <strong>OK</strong>.</p></li>
+		<li><p>Paste the link into <strong>URL</strong>. Set <strong>Width</strong> to 600 and <strong>Height</strong> to 800, then click <strong>OK</strong>.</p></li>
+		<li><p>Keep RealLine open while you stream. You can minimize it.</p></li>
+	</ol>
+	<div class="banner" id="obs-dialog-status" role="status">
+		<span class="dot"></span><span id="obs-dialog-text">Waiting for OBS…</span>
+	</div>
+	<div class="dialog-actions">
+		<button class="btn" data-close>Done</button>
+	</div>
+</dialog>
+
+<!-- Confirm -->
+<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+	<form id="confirm-form">
+		<h2 id="confirm-title"></h2>
+		<p id="confirm-body" class="sub"></p>
+		<div class="dialog-actions">
+			<button type="button" class="btn ghost" id="confirm-cancel">Cancel</button>
+			<button type="submit" class="btn danger" id="confirm-ok">OK</button>
+		</div>
+	</form>
+</dialog>
+
+<!-- Text input / settings text -->
+<dialog id="text-dialog" aria-labelledby="text-title">
+	<form id="text-form" novalidate>
+		<h2 id="text-title"></h2>
+		<label for="text-input" id="text-input-label">Name</label>
+		<input id="text-input" autocomplete="off">
+		<textarea id="text-area" rows="9" spellcheck="false" aria-label="Settings"></textarea>
+		<p class="error" id="text-error" role="alert"></p>
+		<div class="dialog-actions">
+			<button type="button" class="btn ghost" id="text-cancel">Cancel</button>
+			<button type="submit" class="btn" id="text-ok">OK</button>
+		</div>
+	</form>
+</dialog>
+
+<div id="menu" class="menu" role="menu" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="schema.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

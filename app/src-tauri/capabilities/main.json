@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The app's own window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "allow-app-info",
+    "allow-list-sources",
+    "allow-check-source-url",
+    "allow-add-source",
+    "allow-remove-source",
+    "allow-set-source-visible",
+    "allow-reload-source",
+    "allow-get-overlay-config",
+    "allow-set-overlay-config",
+    "allow-send-test-message",
+    "allow-clear-overlay"
+  ]
+}

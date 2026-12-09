@@ -1,0 +1,620 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::collections::HashMap;
+use std::convert::Infallible;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::OnceLock;
+use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use axum::extract::{Path as AxPath, Query, State as AxState};
+use axum::http::{header, StatusCode};
+use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::response::{Html, IntoResponse, Response};
+use axum::routing::get;
+use axum::Router;
+use futures_util::stream::{self, Stream, StreamExt};
+use include_dir::{include_dir, Dir};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use tauri::utils::config::BackgroundThrottlingPolicy;
+use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tokio::sync::broadcast;
+use tokio_stream::wrappers::BroadcastStream;
+
+static CAPTURE: Dir = include_dir!("$CARGO_MANIFEST_DIR/../capture");
+static OVERLAY: Dir = include_dir!("$CARGO_MANIFEST_DIR/../overlay");
+const SHIM: &str = include_str!("shim.js");
+const SCHEMA_JS: &str = include_str!("../../ui/schema.js");
+const FIRST_PORT: u16 = 8789;
+
+// ---------- state ----------
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Source {
+    id: String,
+    platform: String,
+    label: String,
+    url: String,
+    #[serde(default = "default_true")]
+    visible: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SourceStatus {
+    messages: u64,
+    last_message_at: u64,
+    capturing: Option<bool>,
+    current_url: String,
+    last_error: Option<String>,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Saved {
+    #[serde(default)]
+    sources: Vec<Source>,
+    #[serde(default)]
+    overlay: Value,
+    #[serde(default)]
+    capture: Value,
+}
+
+struct Shared {
+    saved: Mutex<Saved>,
+    status: Mutex<HashMap<String, SourceStatus>>,
+    tx: broadcast::Sender<String>,
+    port: Mutex<u16>,
+    config_path: PathBuf,
+    next_msg_id: AtomicU64,
+    /// Overlay pages connected right now, not counting the editor's preview (i.e. OBS).
+    obs_clients: AtomicUsize,
+    app: OnceLock<AppHandle>,
+}
+
+impl Shared {
+    fn obs_changed(&self) {
+        if let Some(app) = self.app.get() {
+            let _ = app.emit_to("main", "obs", self.obs_clients.load(Ordering::Relaxed));
+        }
+    }
+
+    fn persist(&self) {
+        let saved = self.saved.lock().unwrap();
+        if let Ok(text) = serde_json::to_string_pretty(&*saved) {
+            if let Some(dir) = self.config_path.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let tmp = self.config_path.with_extension("json.tmp");
+            if std::fs::write(&tmp, text).is_ok() {
+                let _ = std::fs::rename(&tmp, &self.config_path);
+            }
+        }
+    }
+
+    fn broadcast(&self, kind: &str, data: Value) {
+        let line = json!({ "kind": kind, "data": data }).to_string();
+        let _ = self.tx.send(line);
+    }
+}
+
+type St<'a> = tauri::State<'a, Arc<Shared>>;
+
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+fn require_main(window: &tauri::Window) -> Result<(), String> {
+    if window.label() == "main" {
+        Ok(())
+    } else {
+        Err("not allowed from this window".into())
+    }
+}
+
+fn require_source(window: &tauri::Window, source: &str) -> Result<(), String> {
+    if window.label() == format!("src-{source}") {
+        Ok(())
+    } else {
+        Err("source mismatch".into())
+    }
+}
+
+// ---------- capture script injection ----------
+
+fn pattern_host_matches(pattern: &str, host: &str) -> bool {
+    let Some(rest) = pattern.split("://").nth(1) else { return false };
+    let phost = rest.split('/').next().unwrap_or("");
+    if phost == "*" {
+        return true;
+    }
+    if let Some(base) = phost.strip_prefix("*.") {
+        return host == base || host.ends_with(&format!(".{base}"));
+    }
+    phost == host
+}
+
+fn capture_entries() -> Vec<Value> {
+    CAPTURE
+        .get_file("manifest-lite.json")
+        .and_then(|f| f.contents_utf8())
+        .and_then(|t| serde_json::from_str(t).ok())
+        .unwrap_or_default()
+}
+
+/// Builds the document-start script for a source window: the extension shim plus
+/// every capture script whose match patterns target the source's site.
+fn build_init_script(source_id: &str, url: &str) -> Result<String, String> {
+    let parsed = Url::parse(url).map_err(|_| "That isn't a valid link. Copy it again from your browser's address bar.".to_string())?;
+    let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
+    let mut parts = Vec::new();
+    for entry in capture_entries() {
+        let patterns: Vec<String> = serde_json::from_value(entry["matches"].clone()).unwrap_or_default();
+        if !patterns.iter().any(|p| pattern_host_matches(p, &host)) {
+            continue;
+        }
+        let files: Vec<String> = serde_json::from_value(entry["js"].clone()).unwrap_or_default();
+        let mut body = String::new();
+        for f in &files {
+            let text = CAPTURE
+                .get_file(f)
+                .and_then(|x| x.contents_utf8())
+                .ok_or_else(|| format!("capture script missing: {f}"))?;
+            body.push_str(text);
+            body.push_str("\n;\n");
+        }
+        parts.push(format!(
+            "{{matches:{},exclude:{},runAt:{},files:{},run:function(){{\n{}\n}}}}",
+            entry["matches"], entry["exclude"], entry["runAt"], entry["js"], body
+        ));
+    }
+    if parts.is_empty() {
+        return Err(format!("RealLine can't read chat from {host} yet. Check the link, or use the site's chat pop-out link."));
+    }
+    let id_json = serde_json::to_string(source_id).unwrap();
+    Ok(SHIM
+        .replacen("__SOURCE_ID__", &id_json, 1)
+        .replacen("__ENTRIES__", &format!("[\n{}\n]", parts.join(",\n")), 1))
+}
+
+fn open_source_window(app: &AppHandle, src: &Source) -> Result<(), String> {
+    let label = format!("src-{}", src.id);
+    if app.get_webview_window(&label).is_some() {
+        return Ok(());
+    }
+    let url: Url = src.url.parse().map_err(|e| format!("Invalid URL: {e}"))?;
+    if url.scheme() != "https" {
+        return Err("Chat URLs must start with https://".into());
+    }
+    let script = build_init_script(&src.id, &src.url)?;
+    let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(url))
+        .title(format!("{} – {}", src.label, src.platform))
+        .inner_size(460.0, 720.0)
+        .visible(src.visible)
+        // macOS (14+) otherwise suspends hidden web views after ~5 minutes, which stops capture.
+        // Windows and Linux ignore this setting.
+        .background_throttling(BackgroundThrottlingPolicy::Disabled)
+        .initialization_script(&script)
+        .build()
+        .map_err(|e| e.to_string())?;
+    mute(&window);
+    Ok(())
+}
+
+/// Source windows only exist to read chat, so they never play sound (TikTok and others
+/// autoplay the live stream). The capture script also silences media inside the page,
+/// which covers macOS, where the web view has no public mute switch.
+#[cfg(windows)]
+fn mute(window: &tauri::WebviewWindow) {
+    let _ = window.with_webview(|webview| unsafe {
+        use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_8;
+        use windows_core::Interface;
+        if let Ok(core) = webview.controller().CoreWebView2() {
+            if let Ok(core) = core.cast::<ICoreWebView2_8>() {
+                let _ = core.SetIsMuted(true);
+            }
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn mute(_window: &tauri::WebviewWindow) {}
+
+// ---------- commands ----------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SourceView {
+    #[serde(flatten)]
+    source: Source,
+    status: SourceStatus,
+}
+
+fn source_views(shared: &Shared) -> Vec<SourceView> {
+    let saved = shared.saved.lock().unwrap();
+    let status = shared.status.lock().unwrap();
+    saved
+        .sources
+        .iter()
+        .map(|s| SourceView { source: s.clone(), status: status.get(&s.id).cloned().unwrap_or_default() })
+        .collect()
+}
+
+fn emit_sources(app: &AppHandle, shared: &Shared) {
+    let _ = app.emit_to("main", "sources", &source_views(shared));
+}
+
+#[tauri::command]
+fn app_info(window: tauri::Window, state: St<'_>) -> Result<Value, String> {
+    require_main(&window)?;
+    let port = *state.port.lock().unwrap();
+    Ok(json!({
+        "port": port,
+        "overlayUrl": format!("http://127.0.0.1:{port}/overlay"),
+        "version": env!("CARGO_PKG_VERSION"),
+        "configPath": state.config_path.to_string_lossy(),
+        "obsClients": state.obs_clients.load(Ordering::Relaxed),
+    }))
+}
+
+#[tauri::command]
+fn list_sources(window: tauri::Window, state: St<'_>) -> Result<Vec<SourceView>, String> {
+    require_main(&window)?;
+    Ok(source_views(&state))
+}
+
+#[tauri::command]
+fn check_source_url(window: tauri::Window, url: String) -> Result<(), String> {
+    require_main(&window)?;
+    build_init_script("check", &url).map(|_| ())
+}
+
+#[tauri::command]
+async fn add_source(
+    app: AppHandle,
+    window: tauri::Window,
+    state: St<'_>,
+    platform: String,
+    label: String,
+    url: String,
+) -> Result<SourceView, String> {
+    require_main(&window)?;
+    let id = format!("{:x}", now_ms() * 1000 + (state.next_msg_id.fetch_add(1, Ordering::Relaxed) % 1000));
+    let src = Source { id: id.clone(), platform, label, url, visible: true };
+    open_source_window(&app, &src)?;
+    state.saved.lock().unwrap().sources.push(src.clone());
+    state.persist();
+    emit_sources(&app, &state);
+    Ok(SourceView { source: src, status: SourceStatus::default() })
+}
+
+#[tauri::command]
+fn remove_source(app: AppHandle, window: tauri::Window, state: St<'_>, id: String) -> Result<(), String> {
+    require_main(&window)?;
+    if let Some(w) = app.get_webview_window(&format!("src-{id}")) {
+        let _ = w.destroy();
+    }
+    state.saved.lock().unwrap().sources.retain(|s| s.id != id);
+    state.status.lock().unwrap().remove(&id);
+    state.persist();
+    emit_sources(&app, &state);
+    Ok(())
+}
+
+#[tauri::command]
+async fn set_source_visible(
+    app: AppHandle,
+    window: tauri::Window,
+    state: St<'_>,
+    id: String,
+    visible: bool,
+) -> Result<(), String> {
+    require_main(&window)?;
+    let src = {
+        let mut saved = state.saved.lock().unwrap();
+        let s = saved.sources.iter_mut().find(|s| s.id == id).ok_or("unknown source")?;
+        s.visible = visible;
+        s.clone()
+    };
+    match app.get_webview_window(&format!("src-{id}")) {
+        Some(w) => {
+            if visible {
+                let _ = w.show();
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            } else {
+                let _ = w.hide();
+            }
+        }
+        None => open_source_window(&app, &src)?,
+    }
+    state.persist();
+    emit_sources(&app, &state);
+    Ok(())
+}
+
+#[tauri::command]
+async fn reload_source(app: AppHandle, window: tauri::Window, state: St<'_>, id: String) -> Result<(), String> {
+    require_main(&window)?;
+    let src = state
+        .saved
+        .lock()
+        .unwrap()
+        .sources
+        .iter()
+        .find(|s| s.id == id)
+        .cloned()
+        .ok_or("unknown source")?;
+    if let Some(w) = app.get_webview_window(&format!("src-{id}")) {
+        let _ = w.destroy();
+    }
+    state.status.lock().unwrap().remove(&id);
+    open_source_window(&app, &src)?;
+    emit_sources(&app, &state);
+    Ok(())
+}
+
+#[tauri::command]
+fn get_overlay_config(window: tauri::Window, state: St<'_>) -> Result<Value, String> {
+    require_main(&window)?;
+    Ok(state.saved.lock().unwrap().overlay.clone())
+}
+
+#[tauri::command]
+fn set_overlay_config(window: tauri::Window, state: St<'_>, config: Value) -> Result<(), String> {
+    require_main(&window)?;
+    state.saved.lock().unwrap().overlay = config.clone();
+    state.persist();
+    state.broadcast("config", config);
+    Ok(())
+}
+
+#[tauri::command]
+fn send_test_message(app: AppHandle, window: tauri::Window, state: St<'_>, payload: Value) -> Result<(), String> {
+    require_main(&window)?;
+    relay_message(&app, &state, "test", payload);
+    Ok(())
+}
+
+#[tauri::command]
+fn clear_overlay(window: tauri::Window, state: St<'_>) -> Result<(), String> {
+    require_main(&window)?;
+    state.broadcast("clear", Value::Null);
+    Ok(())
+}
+
+fn relay_message(app: &AppHandle, shared: &Shared, source: &str, mut payload: Value) {
+    if let Value::Object(map) = &mut payload {
+        map.insert("_id".into(), json!(shared.next_msg_id.fetch_add(1, Ordering::Relaxed)));
+        map.insert("_source".into(), json!(source));
+        map.insert("_ts".into(), json!(now_ms()));
+    } else {
+        return;
+    }
+    shared.broadcast("message", payload.clone());
+    let _ = app.emit_to("main", "chat", payload);
+}
+
+#[tauri::command]
+fn ingest(app: AppHandle, window: tauri::Window, state: St<'_>, source: String, payload: Value) -> Result<(), String> {
+    require_source(&window, &source)?;
+    {
+        let mut status = state.status.lock().unwrap();
+        let st = status.entry(source.clone()).or_default();
+        st.messages += 1;
+        st.last_message_at = now_ms();
+    }
+    relay_message(&app, &state, &source, payload);
+    Ok(())
+}
+
+#[tauri::command]
+fn capture_settings(window: tauri::Window, state: St<'_>, source: String) -> Result<Value, String> {
+    require_source(&window, &source)?;
+    // Capture everything the chat shows by default. Without `discord` the Discord script
+    // reads nothing; the others turn on lines the chat page shows (watch streaks, joins).
+    let mut out = json!({
+        "discord": true,
+        "showtwitchwatchstreaks": true,
+        "capturejoinedevent": true,
+    });
+    if let (Some(base), Some(saved)) = (out.as_object_mut(), state.saved.lock().unwrap().capture.as_object()) {
+        for (k, v) in saved {
+            base.insert(k.clone(), v.clone());
+        }
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+fn source_ready(
+    app: AppHandle,
+    window: tauri::Window,
+    state: St<'_>,
+    source: String,
+    url: String,
+    capturing: bool,
+    error: Option<String>,
+) -> Result<(), String> {
+    require_source(&window, &source)?;
+    {
+        let mut status = state.status.lock().unwrap();
+        let st = status.entry(source).or_default();
+        st.capturing = Some(capturing);
+        st.current_url = url;
+        st.last_error = error.map(|e| e.chars().take(300).collect());
+    }
+    emit_sources(&app, &state);
+    Ok(())
+}
+
+// ---------- overlay server (for OBS browser sources) ----------
+
+async fn overlay_page() -> Response {
+    match OVERLAY.get_file("overlay.html").and_then(|f| f.contents_utf8()) {
+        Some(html) => Html(html.to_string()).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+async fn overlay_schema() -> Response {
+    ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SCHEMA_JS).into_response()
+}
+
+async fn overlay_status(AxState(shared): AxState<Arc<Shared>>) -> Response {
+    let views = source_views(&shared);
+    ([(header::CONTENT_TYPE, "application/json"), (header::CACHE_CONTROL, "no-store")], serde_json::to_string(&views).unwrap_or_default()).into_response()
+}
+
+async fn overlay_config(AxState(shared): AxState<Arc<Shared>>) -> Response {
+    let cfg = shared.saved.lock().unwrap().overlay.clone();
+    ([(header::CACHE_CONTROL, "no-store"), (header::CONTENT_TYPE, "application/json")], cfg.to_string()).into_response()
+}
+
+async fn overlay_icon(AxPath(name): AxPath<String>) -> Response {
+    let ok = name.ends_with(".png") && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_');
+    match OVERLAY.get_file(format!("icons/{name}")).filter(|_| ok) {
+        Some(f) => ([(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "max-age=86400")], f.contents()).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+/// Counts an OBS overlay connection for as long as its event stream is open.
+struct ObsClient(Option<Arc<Shared>>);
+
+impl Drop for ObsClient {
+    fn drop(&mut self) {
+        if let Some(shared) = self.0.take() {
+            shared.obs_clients.fetch_sub(1, Ordering::Relaxed);
+            shared.obs_changed();
+        }
+    }
+}
+
+async fn overlay_events(
+    AxState(shared): AxState<Arc<Shared>>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+    let guard = if params.contains_key("preview") {
+        ObsClient(None)
+    } else {
+        shared.obs_clients.fetch_add(1, Ordering::Relaxed);
+        shared.obs_changed();
+        ObsClient(Some(shared.clone()))
+    };
+    let rx = shared.tx.subscribe();
+    let first = json!({ "kind": "config", "data": shared.saved.lock().unwrap().overlay.clone() }).to_string();
+    let initial = stream::once(async move { Ok(Event::default().data(first)) });
+    let live = BroadcastStream::new(rx).filter_map(|r| async move { r.ok().map(|line| Ok(Event::default().data(line))) });
+    let tracked = initial.chain(live).map(move |item| {
+        let _ = &guard; // dropped with the stream when OBS disconnects
+        item
+    });
+    Sse::new(tracked).keep_alive(KeepAlive::default())
+}
+
+fn bind_overlay_port() -> Option<(std::net::TcpListener, u16)> {
+    (FIRST_PORT..FIRST_PORT + 20).find_map(|p| std::net::TcpListener::bind(("127.0.0.1", p)).ok().map(|l| (l, p)))
+}
+
+fn start_overlay_server(shared: Arc<Shared>, listener: std::net::TcpListener) {
+    tauri::async_runtime::spawn(async move {
+        let _ = listener.set_nonblocking(true);
+        let Ok(listener) = tokio::net::TcpListener::from_std(listener) else { return };
+        let router = Router::new()
+            .route("/", get(overlay_page))
+            .route("/overlay", get(overlay_page))
+            .route("/config", get(overlay_config))
+            .route("/schema.js", get(overlay_schema))
+            .route("/status", get(overlay_status))
+            .route("/events", get(overlay_events))
+            .route("/icons/{name}", get(overlay_icon))
+            .with_state(shared);
+        let _ = axum::serve(listener, router).await;
+    });
+}
+
+// ---------- main ----------
+
+fn main() {
+    tauri::Builder::default()
+        .setup(|app| {
+            let config_path = app.path().app_config_dir()?.join("realline.json");
+            let saved: Saved = std::fs::read_to_string(&config_path)
+                .ok()
+                .and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok())
+                .unwrap_or_default();
+            let (tx, _) = broadcast::channel(512);
+            let shared = Arc::new(Shared {
+                saved: Mutex::new(saved),
+                status: Mutex::new(HashMap::new()),
+                tx,
+                port: Mutex::new(0),
+                config_path,
+                next_msg_id: AtomicU64::new(1),
+                obs_clients: AtomicUsize::new(0),
+                app: OnceLock::new(),
+            });
+            let _ = shared.app.set(app.handle().clone());
+            if let Some((listener, port)) = bind_overlay_port() {
+                *shared.port.lock().unwrap() = port;
+                start_overlay_server(shared.clone(), listener);
+            }
+            let sources = shared.saved.lock().unwrap().sources.clone();
+            app.manage(shared);
+            for src in &sources {
+                if let Err(e) = open_source_window(app.handle(), src) {
+                    eprintln!("could not reopen source {}: {e}", src.id);
+                }
+            }
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let label = window.label().to_string();
+                if let Some(id) = label.strip_prefix("src-") {
+                    // Closing a chat window only hides it, so capture keeps running.
+                    api.prevent_close();
+                    let _ = window.hide();
+                    let app = window.app_handle();
+                    if let Some(shared) = app.try_state::<Arc<Shared>>() {
+                        {
+                            let mut saved = shared.saved.lock().unwrap();
+                            if let Some(s) = saved.sources.iter_mut().find(|s| s.id == id) {
+                                s.visible = false;
+                            }
+                        }
+                        shared.persist();
+                        emit_sources(app, &shared);
+                    }
+                } else if label == "main" {
+                    window.app_handle().exit(0);
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            app_info,
+            list_sources,
+            check_source_url,
+            add_source,
+            remove_source,
+            set_source_visible,
+            reload_source,
+            get_overlay_config,
+            set_overlay_config,
+            send_test_message,
+            clear_overlay,
+            ingest,
+            capture_settings,
+            source_ready
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running RealLine");
+}

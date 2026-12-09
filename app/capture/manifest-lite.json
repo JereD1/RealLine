@@ -1,0 +1,2213 @@
+[
+{
+"matches": [
+"https://altstream.online/*",
+"https://www.altstream.online/*"
+],
+"exclude": [],
+"js": [
+"sources/altstream.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://altstream.online/*",
+"https://www.altstream.online/*"
+],
+"exclude": [],
+"js": [
+"sources/altstream.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.antislave.com/popout/*/chat*",
+"https://antislave.com/popout/*/chat*"
+],
+"exclude": [],
+"js": [
+"sources/antislave.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://razo.tv/watch/*",
+"https://razo.tv/dashboard/chat-popout*",
+"https://razo.tv/overlay/chat/*",
+"https://razo.tv/obs/chat*"
+],
+"exclude": [],
+"js": [
+"sources/razo.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://rplay.live/live/chat/box/*"
+],
+"exclude": [],
+"js": [
+"sources/rplay.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://xpsync.com/*",
+"https://www.xpsync.com/*"
+],
+"exclude": [],
+"js": [
+"sources/inject/xpsync-viewer.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://xpsync.com/*",
+"https://www.xpsync.com/*"
+],
+"exclude": [],
+"js": [
+"sources/xpsync.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://portal.abs.xyz/stream/*"
+],
+"exclude": [],
+"js": [
+"sources/portal.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.camsoda.com/*"
+],
+"exclude": [],
+"js": [
+"sources/camsoda.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.camsoda.com/*"
+],
+"exclude": [],
+"js": [
+"sources/camsoda.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://stripchat.com/*",
+"https://www.stripchat.com/*",
+"https://*.stripchat.com/*"
+],
+"exclude": [],
+"js": [
+"sources/stripchat.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://stripchat.com/*",
+"https://www.stripchat.com/*",
+"https://*.stripchat.com/*"
+],
+"exclude": [],
+"js": [
+"sources/stripchat.js"
+],
+"runAt": "document_start",
+"allFrames": true
+},
+{
+"matches": [
+"https://streamate.com/cam/*",
+"https://www.streamate.com/cam/*"
+],
+"exclude": [],
+"js": [
+"sources/streamate.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://streamate.com/cam/*",
+"https://www.streamate.com/cam/*"
+],
+"exclude": [],
+"js": [
+"sources/streamate.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.livejasmin.com/*/chat/*",
+"https://livejasmin.com/*/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/livejasmin.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.livejasmin.com/*/chat/*",
+"https://livejasmin.com/*/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/livejasmin.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.bongacams.com/*",
+"https://bongacams.com/*"
+],
+"exclude": [],
+"js": [
+"sources/bongacams.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.bongacams.com/*",
+"https://bongacams.com/*"
+],
+"exclude": [],
+"js": [
+"sources/bongacams.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.cam4.com/*",
+"https://cam4.com/*"
+],
+"exclude": [],
+"js": [
+"sources/cam4.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.cam4.com/*",
+"https://cam4.com/*"
+],
+"exclude": [],
+"js": [
+"sources/cam4.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://versus.cam/?testchat"
+],
+"exclude": [],
+"js": [
+"sources/generic.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://zap.stream/*"
+],
+"exclude": [],
+"js": [
+"sources/zapstream.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://api.gateway.meetme-live.com/web-live/*"
+],
+"exclude": [],
+"js": [
+"sources/inject/meetme-ws.js"
+],
+"runAt": "document_start",
+"allFrames": true
+},
+{
+"matches": [
+"https://*.meetme.com/*",
+"https://meetme.com/*",
+"https://api.gateway.meetme-live.com/web-live/*"
+],
+"exclude": [],
+"js": [
+"sources/meetme.js"
+],
+"runAt": "document_start",
+"allFrames": true
+},
+{
+"matches": [
+"https://www.bigo.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/bigo.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://lfg.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/lfg.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://chaturbate.com/*"
+],
+"exclude": [],
+"js": [
+"sources/chaturbate.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://fansly.com/chatroom/*"
+],
+"exclude": [],
+"js": [
+"sources/fansly.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://studio.kwai.com/*"
+],
+"exclude": [],
+"js": [
+"sources/kwai.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://cherry.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/cherrytv.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://blaze.stream/*"
+],
+"exclude": [],
+"js": [
+"sources/blaze.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://velora.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/velora.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://myfreecams.com/*",
+"https://www.myfreecams.com/*"
+],
+"exclude": [],
+"js": [
+"sources/myfreecams.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://pump.fun/coin/*",
+"https://pump.fun/livechat/*"
+],
+"exclude": [],
+"js": [
+"sources/pumpfun.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.online.church/*"
+],
+"exclude": [],
+"js": [
+"sources/onlinechurch.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://beamstream.gg/*/chat"
+],
+"exclude": [],
+"js": [
+"sources/beamstream.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://l2.games/popout/chat/*",
+"https://l2.games/en/popout/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/l2games.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://worldswave.com/*",
+"https://www.worldswave.com/*"
+],
+"exclude": [],
+"js": [
+"sources/worldswave.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://sealteamsloth.com/*"
+],
+"exclude": [],
+"js": [
+"sources/sealteamsloth.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://vaughn.live/*",
+"https://www.vaughn.live/*"
+],
+"exclude": [],
+"js": [
+"sources/vaughn.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://castyr.live/homebeta/popout-chat/*"
+],
+"exclude": [],
+"js": [
+"sources/castyr.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://robotstreamer.com/chat.html?*c=*",
+"https://www.robotstreamer.com/chat.html?*c=*"
+],
+"exclude": [],
+"js": [
+"sources/robotstreamer.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://starvios.com/popout/chat/*",
+"https://www.starvios.com/popout/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/starvios.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://starvios.com/popout/chat/*",
+"https://www.starvios.com/popout/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/inject/starvios.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://gosh.com/*",
+"https://www.gosh.com/*"
+],
+"exclude": [],
+"js": [
+"sources/gosh.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://livacha.com/chat/*",
+"https://www.livacha.com/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/livacha.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://beta.stream.space/chat-popup.php*",
+"https://stream.space/chat-popup.php*"
+],
+"exclude": [],
+"js": [
+"sources/streamspace.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://w.tv/*/chat",
+"https://w.tv/*/chat?*",
+"https://w.tv/*/chat/"
+],
+"exclude": [],
+"js": [
+"sources/wtv.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://prime.gs/*?*chat_popout=1*"
+],
+"exclude": [],
+"js": [
+"sources/prime.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://chzzk.naver.com/live/*/chat",
+"https://chzzk.naver.com/live/*/chat?*",
+"https://chzzk.naver.com/iframe/live/*/chat",
+"https://chzzk.naver.com/iframe/live/*/chat?*"
+],
+"exclude": [],
+"js": [
+"sources/chzzk.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://www.flextv.co.kr/channels/*/live*",
+"https://flextv.co.kr/channels/*/live*"
+],
+"exclude": [],
+"js": [
+"sources/flextv.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://parti.com/*"
+],
+"exclude": [],
+"js": [
+"sources/parti.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://wave.video/*"
+],
+"exclude": [],
+"js": [
+"sources/wavevideo.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.webinargeek.com/webinar/*",
+"https://*.webinargeek.com/watch/*"
+],
+"exclude": [],
+"js": [
+"sources/webinargeek.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://demo.openstreamingplatform.com/view/*chatOnly=True*"
+],
+"exclude": [],
+"js": [
+"sources/openstreamingplatform.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://stream.place/*"
+],
+"exclude": [],
+"js": [
+"sources/streamplace.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://simps.com/app/*"
+],
+"exclude": [],
+"js": [
+"sources/simps.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://retake.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/retake.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://chat.truffle.vip/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/truffle.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://riverside.fm/studio/*"
+],
+"exclude": [],
+"js": [
+"sources/riverside.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://studio.favorited.com/*"
+],
+"exclude": [],
+"js": [
+"sources/favorited.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://pilled.net/*"
+],
+"exclude": [],
+"js": [
+"sources/pilled.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://whop.com/*"
+],
+"exclude": [],
+"js": [
+"sources/whop.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.ilmfix.de/programs/*"
+],
+"exclude": [],
+"js": [
+"sources/uscreen.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://live.nicovideo.jp/watch/*"
+],
+"exclude": [],
+"js": [
+"sources/nicovideo.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://rutube.ru/live/chat/*/"
+],
+"exclude": [],
+"js": [
+"sources/rutube.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://live.fc2.com/*/"
+],
+"exclude": [],
+"js": [
+"sources/fc2.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*/*autoreloadwithsocialstream"
+],
+"exclude": [],
+"js": [
+"sources/autoreload.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://steamcommunity.com/broadcast/chatonly/*"
+],
+"exclude": [],
+"js": [
+"sources/steam.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://apps.megaphonetv.com/socialharvest/live/*"
+],
+"exclude": [],
+"js": [
+"sources/megaphonetv.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://verticalpixelzone.com/*"
+],
+"exclude": [],
+"js": [
+"sources/verticalpixelzone.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://vpzone.tv/*",
+"https://www.vpzone.tv/*",
+"https://*.vpzone.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/vpzone.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://vpzone.tv/*",
+"https://www.vpzone.tv/*",
+"https://*.vpzone.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/inject/vpzone-ws.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.mixlr.com/events/*"
+],
+"exclude": [],
+"js": [
+"sources/mixlr.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.shareplay.tv/*",
+"https://shareplay.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/shareplay.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://jaco.live/*"
+],
+"exclude": [],
+"js": [
+"sources/jaco.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://cozy.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/cozy.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://music.gala.com/streaming/*"
+],
+"exclude": [],
+"js": [
+"sources/gala.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://community.insidethe.show/*",
+"https://community.talkinghealthtech.com/*",
+"https://members.firstinfam.com/*",
+"https://*.circle.so/*"
+],
+"exclude": [],
+"js": [
+"sources/circle.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.patreon.com/*",
+"https://patreon.com/*"
+],
+"exclude": [],
+"js": [
+"sources/patreon.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://app.sessions.us/*"
+],
+"exclude": [],
+"js": [
+"sources/sessions.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.whatnot.com/live/*",
+"https://www.whatnot.com/dashboard/live/*",
+"https://www.whatnot.com/*/live/*",
+"https://whatnot.com/live/*",
+"https://whatnot.com/*/live/*"
+],
+"exclude": [],
+"js": [
+"sources/inject/whatnot-ws.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.whatnot.com/live/*",
+"https://whatnot.com/live/*",
+"https://www.whatnot.com/dashboard/live/*",
+"https://www.whatnot.com/*/live/*",
+"https://whatnot.com/*/live/*"
+],
+"exclude": [],
+"js": [
+"sources/whatnot.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.younow.com/*"
+],
+"exclude": [],
+"js": [
+"sources/younow.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://estrim.com/publications/view/*"
+],
+"exclude": [],
+"js": [
+"sources/estrim.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://boltplus.tv/chatpopout/*",
+"https://boltplus.tv/chatpopout?*"
+],
+"exclude": [],
+"js": [
+"sources/boltplus.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://app.livestorm.co/*/live?*"
+],
+"exclude": [],
+"js": [
+"sources/livestorm.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://chat.openai.com/*",
+"https://chatgpt.com/*"
+],
+"exclude": [],
+"js": [
+"sources/openai.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.sooplive.com/chat/*",
+"https://play.sooplive.com/*",
+"https://play.sooplive.co.kr/*",
+"https://dashboard.sooplive.com/popup.php?streamerId=*"
+],
+"exclude": [],
+"js": [
+"sources/sooplive.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.bandlab.com/*"
+],
+"exclude": [],
+"js": [
+"sources/bandlab.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://maestro-launcher.vercel.app/"
+],
+"exclude": [],
+"js": [
+"sources/vercel.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.twitcasting.tv/*",
+"https://twitcasting.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/twitcasting.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.cbox.ws/box/*"
+],
+"exclude": [],
+"js": [
+"sources/cbox.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://www.nonolive.com/*"
+],
+"exclude": [],
+"js": [
+"sources/nonolive.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://webchat.quakenet.org/*"
+],
+"exclude": [],
+"js": [
+"sources/quakenet.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://kiwiirc.com/nextclient/*"
+],
+"exclude": [],
+"js": [
+"sources/kiwiirc.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.loco.gg/*",
+"https://loco.gg/streamers/*",
+"https://*.loco.com/*",
+"https://loco.com/stream/*",
+"https://loco.com/streamers/*",
+"https://loco.com/chat/streamers/*"
+],
+"exclude": [],
+"js": [
+"sources/loco.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.loco.gg/*",
+"https://loco.gg/streamers/*",
+"https://*.loco.com/*",
+"https://loco.com/stream/*",
+"https://loco.com/streamers/*",
+"https://loco.com/chat/streamers/*"
+],
+"exclude": [],
+"js": [
+"sources/loco.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://joystick.tv/u/*/chat"
+],
+"exclude": [],
+"js": [
+"sources/joystick.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://joystick.tv/u/*/chat"
+],
+"exclude": [],
+"js": [
+"sources/inject/joystick-ws.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.rooter.gg/*"
+],
+"exclude": [],
+"js": [
+"sources/rooter.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://claude.ai/*"
+],
+"exclude": [],
+"js": [
+"sources/static/claude.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.twitter.com/*",
+"https://twitter.com/*",
+"https://x.com/*/chat",
+"https://x.com/*/live",
+"https://x.com/*/livechat",
+"https://www.x.com/*/chat",
+"https://www.x.com/*/live",
+"https://www.x.com/*/livechat",
+"https://x.com/i/broadcasts/*"
+],
+"exclude": [
+"https://x.com/i/chat*",
+"https://www.x.com/i/chat*",
+"https://twitter.com/i/chat*",
+"https://www.twitter.com/i/chat*",
+"https://x.com/messages*",
+"https://www.x.com/messages*",
+"https://twitter.com/messages*",
+"https://www.twitter.com/messages*",
+"https://x.com/notifications*",
+"https://www.x.com/notifications*",
+"https://twitter.com/notifications*",
+"https://www.twitter.com/notifications*"
+],
+"js": [
+"sources/x.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://studio.x.com/live*"
+],
+"exclude": [],
+"js": [
+"sources/x-studio.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://www.x.com/*",
+"https://x.com/*"
+],
+"exclude": [
+"https://x.com/i/chat*",
+"https://www.x.com/i/chat*",
+"https://x.com/i/bookmarks*",
+"https://www.x.com/i/bookmarks*",
+"https://x.com/messages*",
+"https://www.x.com/messages*",
+"https://x.com/notifications*",
+"https://www.x.com/notifications*",
+"https://x.com/bookmarks*",
+"https://www.x.com/bookmarks*",
+"https://x.com/settings*",
+"https://www.x.com/settings*",
+"https://x.com/compose*",
+"https://www.x.com/compose*"
+],
+"js": [
+"sources/static/x.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.threads.net/*"
+],
+"exclude": [],
+"js": [
+"sources/static/threads.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://tellonym.me/*"
+],
+"exclude": [],
+"js": [
+"sources/tellonym.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.floatplane.com/popout/livechat"
+],
+"exclude": [],
+"js": [
+"sources/floatplane.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://chat.castr.io/*"
+],
+"exclude": [],
+"js": [
+"sources/castr.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.tradingview.com/streams/*"
+],
+"exclude": [],
+"js": [
+"sources/tradingview.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://cloud.malte-schroeder.de/call/*"
+],
+"exclude": [],
+"js": [
+"sources/nextcloud.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.youtube.com/watch?v=*&socialstream",
+"https://youtube.com/live_chat*",
+"https://www.youtube.com/live_chat*"
+],
+"exclude": [],
+"js": [
+"sources/youtube.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://studio.youtube.com/live_chat*"
+],
+"exclude": [],
+"js": [
+"sources/youtube.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://www.youtube.com/*"
+],
+"exclude": [],
+"js": [
+"sources/static/youtube_static.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://meet.google.com/*"
+],
+"exclude": [],
+"js": [
+"sources/meets.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.rokfin.com/popout/chat/*",
+"https://rokfin.com/popout/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/rokfin.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://app.sli.do/event/*",
+"https://admin.sli.do/event/*",
+"https://wall.sli.do/event/*"
+],
+"exclude": [],
+"js": [
+"sources/slido.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://play.quickchannel.com/*"
+],
+"exclude": [],
+"js": [
+"sources/quickchannel.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.locals.com/*",
+"https://locals.com/*"
+],
+"exclude": [],
+"js": [
+"sources/locals.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://editor.wixapps.net/render/prod/modals/wix-vod-widget/*"
+],
+"exclude": [],
+"js": [
+"sources/wix2.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://*.wix.com/*"
+],
+"exclude": [],
+"js": [
+"sources/wix.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.nimo.tv/popout/chat/*",
+"https://dashboard.nimo.tv/popout/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/nimo.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://kick.com/*/chatroom",
+"https://kick.com/*/*/chatroom",
+"https://kick.com/popout/*/chat",
+"https://kick.com/*/popout/*/chat"
+],
+"exclude": [],
+"js": [
+"sources/kick.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://goodgame.ru/*/chat*",
+"https://www.goodgame.ru/*/chat*"
+],
+"exclude": [],
+"js": [
+"sources/inject/goodgame.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://goodgame.ru/*/chat*",
+"https://www.goodgame.ru/*/chat*"
+],
+"exclude": [],
+"js": [
+"sources/goodgame.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://kick.com/*"
+],
+"exclude": [],
+"js": [
+"sources/static/kick_chatroom_scout.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://app.clouthub.com/*"
+],
+"exclude": [],
+"js": [
+"sources/cloudhub.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://bilibili.tv/*/live/*",
+"https://*.bilibili.tv/*/live/*"
+],
+"exclude": [],
+"js": [
+"sources/bilibili.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://live.bilibili.com/*"
+],
+"exclude": [],
+"js": [
+"sources/bilibilicom.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.bitchute.com/video/*",
+"https://www.bitchute.com/popChat/*"
+],
+"exclude": [],
+"js": [
+"sources/bitchute.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://piczel.tv/chat/*",
+"https://*.piczel.tv/chat/*",
+"https://piczel.tv/watch/*",
+"https://*.piczel.tv/watch/*"
+],
+"exclude": [],
+"js": [
+"sources/piczel.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.roll20.net/*",
+"https://roll20.net/*"
+],
+"exclude": [],
+"js": [
+"sources/roll20.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://hou.la/live/*",
+"https://hou.la/a/live*",
+"https://hou.la/studio/live/comments*"
+],
+"exclude": [],
+"js": [
+"sources/houla.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://minnit.chat/*&popout",
+"https://*.minnit.chat/*&popout",
+"https://*.minnit.chat/*/Main"
+],
+"exclude": [],
+"js": [
+"sources/minnit.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://chatroll.com/embed/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/chatroll.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://odysee.com/$/popout/*"
+],
+"exclude": [],
+"js": [
+"sources/odysee.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://picarto.tv/chatpopout/*",
+"https://www.picarto.tv/chatpopout/*"
+],
+"exclude": [],
+"js": [
+"sources/picarto.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://multichat.livepush.io/*"
+],
+"exclude": [],
+"js": [
+"sources/livepush.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://dlive.tv/c/*"
+],
+"exclude": [],
+"js": [
+"sources/dlive.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://instafeed.me/*"
+],
+"exclude": [],
+"js": [
+"sources/instafeed.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://web.whatsapp.com/"
+],
+"exclude": [],
+"js": [
+"sources/whatsapp.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.twitch.tv/popout/*"
+],
+"exclude": [],
+"js": [
+"shared/vendor/pluralmind.iife.js",
+"shared/integrations/pluralmind.js",
+"sources/twitch.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.twitch.tv/popout/*/chat*"
+],
+"exclude": [],
+"js": [
+"sources/twitch.js"
+],
+"runAt": "document_end",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.twitch.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/inject/twitch-ad-player.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.twitch.tv/*"
+],
+"exclude": [],
+"js": [
+"sources/static/twitch_points.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://facebook.com/*",
+"https://web.facebook.com/*",
+"https://www.facebook.com/*",
+"https://business.facebook.com/*",
+"https://*.workplace.com/*"
+],
+"exclude": [],
+"js": [
+"sources/facebook.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.ebay.com/ebaylive/events/*",
+"https://www.ebay.co.uk/ebaylive/events/*",
+"https://www.ebay.de/ebaylive/events/*",
+"https://www.ebay.com.au/ebaylive/events/*",
+"https://www.ebay.ca/ebaylive/events/*",
+"https://cafr.ebay.ca/ebaylive/events/*",
+"https://www.ebay.fr/ebaylive/events/*",
+"https://www.ebay.it/ebaylive/events/*",
+"https://www.ebay.es/ebaylive/events/*",
+"https://www.ebay.nl/ebaylive/events/*",
+"https://www.ebay.ie/ebaylive/events/*",
+"https://www.ebay.at/ebaylive/events/*",
+"https://www.ebay.ch/ebaylive/events/*",
+"https://www.ebay.pl/ebaylive/events/*",
+"https://www.ebay.be/ebaylive/events/*",
+"https://befr.ebay.be/ebaylive/events/*",
+"https://benl.ebay.be/ebaylive/events/*",
+"https://www.ebay.com.hk/ebaylive/events/*",
+"https://www.ebay.com.sg/ebaylive/events/*",
+"https://www.ebay.com.my/ebaylive/events/*",
+"https://www.ebay.ph/ebaylive/events/*",
+"https://ir.ebaystatic.com/cr/ebaylivepubweb/liveassets/shoplive/*"
+],
+"exclude": [],
+"js": [
+"sources/ebay.js"
+],
+"runAt": "document_start",
+"allFrames": true
+},
+{
+"matches": [
+"https://www.ebay.com/ebaylive/events/*",
+"https://www.ebay.co.uk/ebaylive/events/*",
+"https://www.ebay.de/ebaylive/events/*",
+"https://www.ebay.com.au/ebaylive/events/*",
+"https://www.ebay.ca/ebaylive/events/*",
+"https://cafr.ebay.ca/ebaylive/events/*",
+"https://www.ebay.fr/ebaylive/events/*",
+"https://www.ebay.it/ebaylive/events/*",
+"https://www.ebay.es/ebaylive/events/*",
+"https://www.ebay.nl/ebaylive/events/*",
+"https://www.ebay.ie/ebaylive/events/*",
+"https://www.ebay.at/ebaylive/events/*",
+"https://www.ebay.ch/ebaylive/events/*",
+"https://www.ebay.pl/ebaylive/events/*",
+"https://www.ebay.be/ebaylive/events/*",
+"https://befr.ebay.be/ebaylive/events/*",
+"https://benl.ebay.be/ebaylive/events/*",
+"https://www.ebay.com.hk/ebaylive/events/*",
+"https://www.ebay.com.sg/ebaylive/events/*",
+"https://www.ebay.com.my/ebaylive/events/*",
+"https://www.ebay.ph/ebaylive/events/*"
+],
+"exclude": [],
+"js": [
+"sources/inject/ebay-ws.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://watch.owncast.online/*",
+"https://live.simontv.org/embed/chat/readwrite/*"
+],
+"exclude": [],
+"js": [
+"sources/owncast.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.zoom.us/*",
+"https://zoom.us/*",
+"https://*.zoom.com/*",
+"https://zoom.com/*"
+],
+"exclude": [],
+"js": [
+"sources/zoom.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.crowdcast.io/e/*"
+],
+"exclude": [],
+"js": [
+"sources/crowdcast.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://discord.com/*",
+"https://discord.gg/*"
+],
+"exclude": [],
+"js": [
+"sources/discord.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://streamkit.discord.com/overlay/chat/*"
+],
+"exclude": [],
+"js": [
+"sources/discordstreamkit.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.mixcloud.com/live/*/chat/"
+],
+"exclude": [],
+"js": [
+"sources/mixcloud.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.vimeo.com/live*",
+"https://vimeo.com/live*",
+"https://vimeo.com/event/*"
+],
+"exclude": [],
+"js": [
+"sources/vimeo.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://livestream.com/accounts/*"
+],
+"exclude": [],
+"js": [
+"sources/livestream.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.on24.com/view/*"
+],
+"exclude": [],
+"js": [
+"sources/on24.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://arena.social/*"
+],
+"exclude": [],
+"js": [
+"sources/arenasocial.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://teams.live.com/*",
+"https://teams.cloud.microsoft/*",
+"https://teams.microsoft.com/*"
+],
+"exclude": [],
+"js": [
+"sources/teams.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://*/plugins/livechat/*router/webchat/room/*",
+"https://*/p/livechat/room?room=*"
+],
+"exclude": [],
+"js": [
+"sources/peertube.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.instagram.com/*"
+],
+"exclude": [],
+"js": [
+"sources/instagram.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://substack.com/*",
+"https://*.substack.com/*"
+],
+"exclude": [],
+"js": [
+"sources/substack.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.tiktok.com/*live*",
+"https://livecenter.tiktok.com/*"
+],
+"exclude": [],
+"js": [
+"sources/inject/tiktok-gift.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.tiktok.com/*live*",
+"https://livecenter.tiktok.com/*"
+],
+"exclude": [],
+"js": [
+"sources/tiktok.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://tikfinity.zerody.one/widget/activity-feed*",
+"https://tikfinity.zerody.one/widget/vite/src/activity-feed/*",
+"https://widgets.tikfinity.com/*",
+"https://44d4d505-b6f1-46fe-94e3-8b61a456f875.tikfinity-browser-source.com/*"
+],
+"exclude": [],
+"js": [
+"sources/tikfinity.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://vdo.ninja/popout.html*",
+"https://vdo.ninja/alpha/popout.html*",
+"https://vdo.ninja/beta/popout.html*"
+],
+"exclude": [],
+"js": [
+"sources/vdoninja.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://www.linkedin.com/*",
+"https://linkedin.com/*"
+],
+"exclude": [],
+"js": [
+"sources/linkedin.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.webex.com/*",
+"https://webex.com/*"
+],
+"exclude": [],
+"js": [
+"sources/webex.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://*.telegram.org/z/*",
+"https://*.telegram.org/a/*"
+],
+"exclude": [],
+"js": [
+"sources/telegram.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://*.telegram.org/k/*"
+],
+"exclude": [],
+"js": [
+"sources/telegramk.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://chat.restream.io/*"
+],
+"exclude": [],
+"js": [
+"sources/restream.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.amazon.com/live*",
+"https://www.amazon.com/b/?node=*&broadcast=*"
+],
+"exclude": [],
+"js": [
+"sources/amazon.js"
+],
+"runAt": "document_start",
+"allFrames": false
+},
+{
+"matches": [
+"https://rumble.com/chat/popup/*",
+"https://rumble.com/*/live",
+"https://www.rumble.com/chat/popup/*",
+"https://www.rumble.com/*/live"
+],
+"exclude": [],
+"js": [
+"sources/rumble.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://app.slack.com/client/*"
+],
+"exclude": [],
+"js": [
+"sources/slack.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://app.chime.aws/meetings/*"
+],
+"exclude": [],
+"js": [
+"sources/chime.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://ci.me/*",
+"https://www.ci.me/*"
+],
+"exclude": [],
+"js": [
+"sources/cime.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://www.buzzit.ca/event/*/chat"
+],
+"exclude": [],
+"js": [
+"sources/buzzit.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://vk.com/*"
+],
+"exclude": [],
+"js": [
+"sources/vklive.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://live.vkplay.ru/*/only-chat?*",
+"https://vkplay.live/*/only-chat?*",
+"https://live.vkvideo.ru/*/only-chat"
+],
+"exclude": [],
+"js": [
+"sources/vkvideo.js"
+],
+"runAt": "document_idle",
+"allFrames": false
+},
+{
+"matches": [
+"https://streamlabs.com/alert-box/*",
+"https://streamlabs.com/widgets/frame/alertbox/*"
+],
+"exclude": [],
+"js": [
+"sources/streamlabs.js"
+],
+"runAt": "document_idle",
+"allFrames": true
+},
+{
+"matches": [
+"https://streamelements.com/overlay/*"
+],
+"exclude": [],
+"js": [
+"sources/inject/streamelements-ws.js"
+],
+"runAt": "document_start",
+"allFrames": true
+},
+{
+"matches": [
+"https://streamelements.com/overlay/*"
+],
+"exclude": [],
+"js": [
+"sources/streamelements.js"
+],
+"runAt": "document_start",
+"allFrames": true
+}
+]

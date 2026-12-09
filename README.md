@@ -1,0 +1,101 @@
+# RealLine
+
+A lightweight, portable chat capture and overlay app. It reuses Social Stream Ninja's
+chat capture scripts and keeps only two parts: **Sources** (add chat sources) and a
+redesigned **Chat Overlay Editor**. Status & Logs, Event Flow Editor, Remote Camera Feed,
+Stream Deck and Sessions are gone.
+
+Built with Rust + [Tauri 2](https://tauri.app). It draws its screens with the web engine
+already in the operating system (WebView2 on Windows, WebKit on macOS), so there is no
+bundled browser: on Windows the whole app is one ~7.7 MB `.exe` with no installer.
+
+## Run it
+
+**Windows 10/11:** double-click **`RealLine.exe`**. That's it. You can copy it anywhere
+(USB stick, another PC).
+
+**macOS 11 or later** (Apple Silicon and Intel): open `RealLine-macOS.dmg` and drag
+RealLine to Applications, or unzip `RealLine-macOS.zip` and run `RealLine.app` from
+anywhere. The Mac build isn't notarized by Apple, so macOS blocks the first launch:
+try to open it once, then go to **System Settings → Privacy & Security** and click
+**Open Anyway**.
+
+For capture to keep running in hidden chat windows on a Mac, use macOS 14 or later.
+Older versions pause hidden windows after about 5 minutes, so leave those windows open
+(they can sit behind other windows).
+
+| | Windows | macOS |
+|---|---|---|
+| Settings | `%APPDATA%\app.realline.desktop\realline.json` | `~/Library/Application Support/app.realline.desktop/realline.json` |
+| Chat site sign-ins | `%LOCALAPPDATA%\app.realline.desktop` | `~/Library/WebKit/app.realline.desktop` |
+
+## Use it
+
+1. **Sources** → pick a platform → enter the channel or live link. A small chat window opens;
+   sign in there if the site asks. Hiding that window keeps capturing. Source windows are
+   muted, so a live stream playing in them stays silent.
+2. **Chat Overlay Editor** → choose a look, then adjust it. **Simple** shows the 8 settings most people
+   need; **All settings** shows everything. Changes save automatically and update OBS live.
+   Demo messages only show in the preview.
+3. In OBS add a **Browser** source with the overlay link (**Copy link** at the top right,
+   `http://127.0.0.1:8789/overlay`). Width 600, height 800 is a good start. The top bar
+   shows **OBS connected** once OBS opens it; the **?** button has step-by-step help.
+
+Status for each source is also readable at `http://127.0.0.1:8789/status`.
+
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `app/src-tauri/src/main.rs` | Rust core: source windows, message relay, local overlay server |
+| `app/src-tauri/src/shim.js` | Stand-in for the browser-extension API the capture scripts expect |
+| `app/ui/` | Main window (Sources, Chat Overlay Editor). Design rules: `DESIGN.md` |
+| `app/ui/schema.js` | Every overlay setting and preset; drives the editor and the overlay |
+| `app/overlay/overlay.html` | The page OBS loads |
+| `app/capture/` | Capture scripts copied from Social Stream (generated) |
+| `app/tools/sync_capture.py` | Re-copies capture scripts from an updated Social Stream checkout |
+| `.github/workflows/build.yml` | Cloud build for macOS and Windows, and GitHub Releases |
+| `build-mac.sh` | Builds the Mac app on a Mac |
+| `RELEASE_NOTES.md` | Notes for the current version |
+| `upstream/`, `ssn_app/` | Reference checkouts of Social Stream and its desktop app (not part of the app) |
+
+## Build
+
+### Windows
+
+Needs Rust and the Microsoft C++ Build Tools (both already installed on this PC).
+
+```powershell
+cd app\src-tauri
+cargo build --release
+copy target\release\realline.exe ..\..\RealLine.exe
+```
+
+### macOS
+
+A Mac app has to be built on a Mac. Two ways:
+
+- **On GitHub (no Mac needed):** push this folder to a GitHub repository. In the
+  **Actions** tab, run the **Build** workflow. It builds on GitHub's Mac and Windows machines
+  and attaches `RealLine-macOS.dmg`, `RealLine-macOS.zip` and `RealLine-Windows.exe` to the
+  run. Pushing a version tag (`git tag v0.1.0`, then `git push --tags`) does the same and
+  also publishes a GitHub Release with [RELEASE_NOTES.md](RELEASE_NOTES.md) as its text.
+- **On a Mac:** run `./build-mac.sh`. It installs what's missing (Apple's command line
+  tools, the Tauri CLI) and builds a universal app and disk image into
+  `app/src-tauri/target/universal-apple-darwin/release/bundle/`. Install Rust first from
+  [rustup.rs](https://rustup.rs).
+
+### Updating the capture scripts
+
+When platforms change their chat pages, pull the latest Social Stream and refresh the
+capture scripts before rebuilding:
+
+```powershell
+git -C upstream pull
+python app\tools\sync_capture.py upstream
+```
+
+## License
+
+Social Stream Ninja is GPL-3.0, and this app includes its capture scripts, so RealLine is
+GPL-3.0 too. If you share the app, share its source under the same license.

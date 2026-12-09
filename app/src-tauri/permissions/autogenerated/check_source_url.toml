@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-check-source-url"
+description = "Enables the check_source_url command without any pre-configured scope."
+commands.allow = ["check_source_url"]
+
+[[permission]]
+identifier = "deny-check-source-url"
+description = "Denies the check_source_url command without any pre-configured scope."
+commands.deny = ["check_source_url"]
