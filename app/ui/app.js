@@ -7,13 +7,20 @@
 
 	// ---------------- backend (or an in-memory stand-in when opened in a plain browser) ----------------
 	var mock = !T;
-	var mockState = { sources: [], overlay: {} };
+	function mockLinks() {
+		var local = "http://127.0.0.1:8789/overlay", online = mockState.base ? mockState.base + "?session=" + mockState.session : null;
+		return { overlayUrl: online || local, onlineUrl: online, localUrl: local, onlineBase: mockState.base };
+	}
+	var mockState = { sources: [], overlay: {}, session: "demo12345678", base: "" };
 	function invoke(cmd, args) {
 		if (!mock) return T.core.invoke(cmd, args || {});
 		args = args || {};
 		switch (cmd) {
-			case "app_info": return Promise.resolve({ port: 8789, overlayUrl: "https://jered1.github.io/RealLine/?session=demo12345678", localUrl: "http://127.0.0.1:8789/overlay", version: "dev", obsClients: 0 });
-			case "new_overlay_link": return Promise.resolve("https://jered1.github.io/RealLine/?session=new" + Date.now().toString(36));
+			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "dev", obsClients: 0 }, mockLinks()));
+			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
+			case "set_online_base":
+				if (args.url && !/^https:\/\//.test(args.url)) return Promise.reject("The address must start with https:// so OBS and browsers can load it.");
+				mockState.base = args.url ? args.url.replace(/\/?$/, "/") : ""; return Promise.resolve(mockLinks());
 			case "list_sources": return Promise.resolve(mockState.sources);
 			case "get_overlay_config": return Promise.resolve(mockState.overlay);
 			case "set_overlay_config": mockState.overlay = args.config; return Promise.resolve();
@@ -193,12 +200,41 @@
 		copyText(info.localUrl, "Link copied. It works in OBS on this computer only.");
 		flashButton($("obs-local-copy"), "Copied");
 	});
-	function showOverlayLink(url) { info.overlayUrl = url; $("obs-link").textContent = $("overlay-url").textContent = url; }
+	// links: { overlayUrl, onlineUrl (null until a web address is set), localUrl, onlineBase }
+	function showLinks(links) {
+		info.overlayUrl = links.overlayUrl;
+		info.localUrl = links.localUrl;
+		var online = !!links.onlineUrl;
+		$("obs-link").textContent = $("overlay-url").textContent = links.overlayUrl;
+		$("obs-local-link").textContent = links.localUrl;
+		$("obs-step1").textContent = online
+			? "Copy your overlay link. It's a web page that works in OBS on any computer, and in other streaming apps that can show a web page."
+			: "Copy your overlay link. It works in OBS on this computer. To use OBS on another computer, set an overlay web address below.";
+		$("obs-private").hidden = !online;
+		$("local-link").hidden = !online;
+		$("online-setup").open = !online;
+		$("online-base").value = links.onlineBase || "";
+	}
+	$("online-form").addEventListener("submit", function (e) {
+		e.preventDefault();
+		var input = $("online-base");
+		$("online-error").textContent = "";
+		input.removeAttribute("aria-invalid");
+		invoke("set_online_base", { url: input.value }).then(function (links) {
+			showLinks(links);
+			toast(links.onlineUrl ? "Saved. Your overlay link now works on any computer." : "Saved. Your overlay link works on this computer only.");
+			flashButton($("online-save"), "Saved");
+		}).catch(function (err) {
+			$("online-error").textContent = String(err && err.message || err);
+			input.setAttribute("aria-invalid", "true");
+			input.focus();
+		});
+	});
 	$("obs-new-link").addEventListener("click", function () {
 		askConfirm("Make a new overlay link?", "The old link stops showing chat. You'll need to paste the new link into OBS.", "Make new link", function () {
-			invoke("new_overlay_link").then(function (url) {
-				showOverlayLink(url);
-				copyText(url, "New link copied. Paste it into your Browser source in OBS.");
+			invoke("new_overlay_link").then(function (links) {
+				showLinks(links);
+				copyText(links.overlayUrl, "New link copied. Paste it into your Browser source in OBS.");
 			}).catch(toastErr);
 		});
 	});
@@ -912,9 +948,7 @@
 	updateUndo();
 	invoke("app_info").then(function (i) {
 		info = i;
-		info.localUrl = i.localUrl || "http://127.0.0.1:" + i.port + "/overlay";
-		$("obs-local-link").textContent = info.localUrl;
-		showOverlayLink(i.overlayUrl);
+		showLinks(i);
 		setObs(i.obsClients);
 		document.querySelectorAll("img[data-icon]").forEach(function (img) { img.src = iconUrl(img.dataset.icon); });
 		return invoke("get_overlay_config");

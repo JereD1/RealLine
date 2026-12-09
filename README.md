@@ -43,16 +43,22 @@ Older versions pause hidden windows after about 5 minutes, so leave those window
 
 ### The overlay link
 
-The link is a web page, `https://jered1.github.io/RealLine/?session=<your code>`, so it
-works in OBS on any computer and in any streaming app that can show a web page. RealLine
-sends chat to it peer-to-peer over [VDO.Ninja](https://vdo.ninja)'s data channel; VDO.Ninja's
-server only connects the two sides. RealLine has to be running. The session code is made on
-first launch; **Make a new link** in the OBS help replaces it.
+Out of the box the link is `http://127.0.0.1:8789/overlay`, which works in OBS on the same
+computer. With the overlay page hosted online, the link becomes
+`https://<your site>/?session=<your code>`: it works in OBS on any computer and in any
+streaming app that can show a web page. RealLine sends chat to it peer-to-peer over
+[VDO.Ninja](https://vdo.ninja)'s data channel; VDO.Ninja's server only connects the two
+sides. RealLine has to be running. The session code is made on first launch; **Make a new
+link** in the OBS help replaces it.
 
-Without internet, `http://127.0.0.1:8789/overlay` still works in OBS on the same computer.
+To host the page:
 
-The page is published from `app/overlay/` by `.github/workflows/pages.yml`. It needs
-GitHub Pages turned on once: repo **Settings → Pages → Source: GitHub Actions**.
+1. Run `python app/tools/build_overlay_site.py`. It writes `dist/overlay-site/` (and a zip).
+2. Upload that folder to any https static host, e.g. drag it onto
+   [app.netlify.com/drop](https://app.netlify.com/drop).
+3. In RealLine, open the OBS help (**?**) → **Overlay web address**, paste the site's address
+   and click **Save**. To give every copy of RealLine that address, set `ONLINE_OVERLAY` in
+   `app/src-tauri/src/main.rs` and rebuild.
 
 Status for each source is also readable at `http://127.0.0.1:8789/status`.
 
@@ -65,9 +71,10 @@ Status for each source is also readable at `http://127.0.0.1:8789/status`.
 | `app/src-tauri/src/relay.html` | Hidden page that sends overlay traffic to the online overlay |
 | `app/ui/` | Main window (Sources, Chat Overlay Editor). Design rules: `DESIGN.md` |
 | `app/ui/schema.js` | Every overlay setting and preset; drives the editor and the overlay |
-| `app/overlay/overlay.html` | The page OBS loads, locally or online (GitHub Pages) |
+| `app/overlay/overlay.html` | The page OBS loads, from RealLine or from a web host |
 | `app/capture/` | Capture scripts copied from Social Stream (generated) |
 | `app/tools/sync_capture.py` | Re-copies capture scripts from an updated Social Stream checkout |
+| `app/tools/build_overlay_site.py` | Builds the overlay page folder to upload to a web host |
 | `.github/workflows/build.yml` | Cloud build for macOS and Windows, and GitHub Releases |
 | `build-mac.sh` | Builds the Mac app on a Mac |
 | `RELEASE_NOTES.md` | Notes for the current version |

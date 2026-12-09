@@ -185,16 +185,28 @@
 	</div>
 	<ol class="how">
 		<li>
-			<p>Copy your overlay link. It's a web page that works in OBS on any computer, and in other streaming apps that can show a web page.</p>
-			<div class="link-row"><code id="obs-link">https://jered1.github.io/RealLine/</code><button class="btn sm" id="obs-dialog-copy"><svg class="i"><use href="#i-copy"/></svg><span class="label">Copy link</span></button></div>
-			<p class="sub small">Keep the link private: anyone who has it can show your chat. <button type="button" class="link-btn" id="obs-new-link">Make a new link</button></p>
+			<p id="obs-step1">Copy your overlay link.</p>
+			<div class="link-row"><code id="obs-link">http://127.0.0.1:8789/overlay</code><button class="btn sm" id="obs-dialog-copy"><svg class="i"><use href="#i-copy"/></svg><span class="label">Copy link</span></button></div>
+			<p class="sub small" id="obs-private">Keep the link private: anyone who has it can show your chat. <button type="button" class="link-btn" id="obs-new-link">Make a new link</button></p>
 		</li>
 		<li><p>In OBS, find the <strong>Sources</strong> box, click <strong>+</strong> and choose <strong>Browser</strong>.</p></li>
 		<li><p>Name it <strong>RealLine chat</strong> and click <strong>OK</strong>.</p></li>
 		<li><p>Paste the link into <strong>URL</strong>. Set <strong>Width</strong> to 600 and <strong>Height</strong> to 800, then click <strong>OK</strong>.</p></li>
 		<li><p>Keep RealLine open while you stream. You can minimize it.</p></li>
 	</ol>
-	<details class="local-link">
+	<details class="local-link" id="online-setup">
+		<summary>Overlay web address</summary>
+		<form id="online-form" novalidate>
+			<label for="online-base">Where the overlay page is hosted</label>
+			<div class="link-row">
+				<input id="online-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://your-name.netlify.app" aria-describedby="online-hint online-error">
+				<button class="btn sm" type="submit" id="online-save">Save</button>
+			</div>
+			<p class="sub small" id="online-hint">With an address, your link works in OBS on any computer. Leave it empty to use the built-in address, if there is one.</p>
+			<p class="error" id="online-error" role="alert"></p>
+		</form>
+	</details>
+	<details class="local-link" id="local-link">
 		<summary>No internet, or OBS on this computer only?</summary>
 		<p class="sub small">Use this link instead. It works only on this computer, without going online.</p>
 		<div class="link-row"><code id="obs-local-link">http://127.0.0.1:8789/overlay</code><button class="btn sm" id="obs-local-copy"><svg class="i"><use href="#i-copy"/></svg><span class="label">Copy</span></button></div>

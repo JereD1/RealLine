@@ -1,6 +1,6 @@
 [package]
 name = "realline"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Lightweight chat capture and overlay app built on Social Stream's capture scripts"
 license = "GPL-3.0-only"

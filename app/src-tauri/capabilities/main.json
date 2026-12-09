@@ -16,6 +16,7 @@
     "allow-set-overlay-config",
     "allow-send-test-message",
     "allow-clear-overlay",
-    "allow-new-overlay-link"
+    "allow-new-overlay-link",
+    "allow-set-online-base"
   ]
 }

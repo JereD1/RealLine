@@ -21,6 +21,7 @@ fn main() {
             "send_test_message",
             "clear_overlay",
             "new_overlay_link",
+            "set_online_base",
             "ingest",
             "capture_settings",
             "source_ready",

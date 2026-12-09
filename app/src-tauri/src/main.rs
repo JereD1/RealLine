@@ -28,8 +28,9 @@ static OVERLAY: Dir = include_dir!("$CARGO_MANIFEST_DIR/../overlay");
 const SHIM: &str = include_str!("shim.js");
 const SCHEMA_JS: &str = include_str!("../../ui/schema.js");
 const RELAY_HTML: &str = include_str!("relay.html");
-/// The online copy of the overlay (GitHub Pages). It gets chat from the hidden relay window.
-const ONLINE_OVERLAY: &str = "https://jered1.github.io/RealLine/";
+/// Built-in address of the online overlay page (see app/tools/build_overlay_site.py). Empty
+/// until it's hosted; users can also set their own under OBS help > Overlay web address.
+const ONLINE_OVERLAY: &str = "";
 const FIRST_PORT: u16 = 8789;
 
 // ---------- state ----------
@@ -71,6 +72,9 @@ struct Saved {
     /// Private code that ties the online overlay link to this app.
     #[serde(default)]
     session: String,
+    /// Where the online overlay page is hosted, if not the built-in address.
+    #[serde(default)]
+    online_base: String,
 }
 
 struct Shared {
@@ -98,8 +102,24 @@ impl Shared {
         self.obs_clients.load(Ordering::Relaxed) + self.remote_clients.load(Ordering::Relaxed)
     }
 
-    fn online_url(&self) -> String {
-        format!("{ONLINE_OVERLAY}?session={}", self.saved.lock().unwrap().session)
+    /// The online overlay link, or None while no web address is set.
+    fn online_url(&self) -> Option<String> {
+        let saved = self.saved.lock().unwrap();
+        let base = if saved.online_base.is_empty() { ONLINE_OVERLAY } else { saved.online_base.as_str() };
+        (!base.is_empty()).then(|| format!("{base}?session={}", saved.session))
+    }
+
+    fn links(&self) -> Value {
+        let port = *self.port.lock().unwrap();
+        let local = format!("http://127.0.0.1:{port}/overlay");
+        let online = self.online_url();
+        json!({
+            "overlayUrl": online.clone().unwrap_or_else(|| local.clone()),
+            "onlineUrl": online,
+            "localUrl": local,
+            "onlineBase": self.saved.lock().unwrap().online_base,
+            "builtInBase": ONLINE_OVERLAY,
+        })
     }
 
     fn persist(&self) {
@@ -271,19 +291,51 @@ fn emit_sources(app: &AppHandle, shared: &Shared) {
 fn app_info(window: tauri::Window, state: St<'_>) -> Result<Value, String> {
     require_main(&window)?;
     let port = *state.port.lock().unwrap();
-    Ok(json!({
+    let mut info = json!({
         "port": port,
-        "overlayUrl": state.online_url(),
-        "localUrl": format!("http://127.0.0.1:{port}/overlay"),
         "version": env!("CARGO_PKG_VERSION"),
         "configPath": state.config_path.to_string_lossy(),
         "obsClients": state.overlay_clients(),
-    }))
+    });
+    if let (Some(info), Value::Object(links)) = (info.as_object_mut(), state.links()) {
+        info.extend(links);
+    }
+    Ok(info)
+}
+
+/// Sets where the online overlay page is hosted ("" goes back to the built-in address).
+#[tauri::command]
+fn set_online_base(window: tauri::Window, state: St<'_>, url: String) -> Result<Value, String> {
+    require_main(&window)?;
+    let url = url.trim();
+    let base = if url.is_empty() {
+        String::new()
+    } else {
+        let with_scheme = if url.contains("://") { url.to_string() } else { format!("https://{url}") };
+        let mut parsed = Url::parse(&with_scheme).map_err(|_| "That isn't a web address. Copy it from your browser's address bar.".to_string())?;
+        if parsed.scheme() != "https" {
+            return Err("The address must start with https:// so OBS and browsers can load it.".into());
+        }
+        parsed.set_query(None);
+        parsed.set_fragment(None);
+        let mut base = parsed.to_string();
+        // Point at the folder that holds index.html.
+        if base.ends_with("index.html") {
+            base.truncate(base.len() - "index.html".len());
+        }
+        if !base.ends_with('/') {
+            base.push('/');
+        }
+        base
+    };
+    state.saved.lock().unwrap().online_base = base;
+    state.persist();
+    Ok(state.links())
 }
 
 /// Replaces the online link with a new one; anyone using the old link stops getting chat.
 #[tauri::command]
-fn new_overlay_link(app: AppHandle, window: tauri::Window, state: St<'_>) -> Result<String, String> {
+fn new_overlay_link(app: AppHandle, window: tauri::Window, state: St<'_>) -> Result<Value, String> {
     require_main(&window)?;
     state.saved.lock().unwrap().session = new_session_code();
     state.persist();
@@ -292,7 +344,7 @@ fn new_overlay_link(app: AppHandle, window: tauri::Window, state: St<'_>) -> Res
     if let Some(relay) = app.get_webview_window("relay") {
         let _ = relay.eval("location.reload()");
     }
-    Ok(state.online_url())
+    Ok(state.links())
 }
 
 fn new_session_code() -> String {
@@ -696,6 +748,7 @@ fn main() {
             send_test_message,
             clear_overlay,
             new_overlay_link,
+            set_online_base,
             ingest,
             capture_settings,
             source_ready

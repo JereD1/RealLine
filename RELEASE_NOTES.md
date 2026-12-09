@@ -1,6 +1,13 @@
-# RealLine 0.1.0
+# RealLine 0.1.1
 
-The first release. RealLine is a lightweight chat capture and overlay app for live
+## What's new in 0.1.1
+- **Overlay link fixed.** In 0.1.0, **Copy link** gave a web address that doesn't exist yet.
+  It now gives `http://127.0.0.1:8789/overlay`, which works in OBS on the same computer.
+- **Host the overlay yourself.** Upload the overlay page to a web host such as Netlify, then
+  paste its address under OBS help (**?**) → **Overlay web address**. Your link then works in
+  OBS on any computer. RealLine checks the address and explains what's wrong if it can't use it.
+
+RealLine is a lightweight chat capture and overlay app for live
 streamers, built on Social Stream Ninja's chat capture scripts and rebuilt in Rust
 (Tauri) to stay small and fast.
 
@@ -51,11 +58,13 @@ streamers, built on Social Stream Ninja's chat capture scripts and rebuilt in Ru
   bots, platforms, events and long messages.
 
 ### OBS overlay
-- The overlay link is a web page (`https://jered1.github.io/RealLine/?session=…`) that works
-  in OBS on any computer and in other streaming apps that show web pages. Chat goes from
-  RealLine to the page peer-to-peer over VDO.Ninja; no account needed.
-- **Make a new link** replaces the link if it was shared by mistake.
-- Without internet, `http://127.0.0.1:8789/overlay` works in OBS on the same computer.
+- Add a Browser source with the overlay link (the **Copy link** button at the top).
+  `http://127.0.0.1:8789/overlay` works in OBS on the same computer, with no internet needed.
+- **Online overlay:** with the overlay page hosted on the web (for example on Netlify), paste
+  its address under OBS help → **Overlay web address**. Your link then works in OBS on any
+  computer and in other streaming apps that show web pages. Chat goes from RealLine to the
+  page peer-to-peer over VDO.Ninja; no account needed.
+- **Make a new link** replaces the online link if it was shared by mistake.
 - Shows platform icons, badges, avatars, memberships, replies and donation amounts.
 - Follows, subs and other chat events show by default; joins and likes can be turned on
   under **All settings**.
