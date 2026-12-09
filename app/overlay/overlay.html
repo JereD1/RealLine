@@ -66,6 +66,8 @@
 	.member { font-size: .78em; opacity: .85; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.14); }
 	body.no-name .name, body.no-icon .picon, body.no-badges .badges, body.no-member .member { display: none; }
 	.text img { height: var(--emote); vertical-align: middle; }
+	/* Icons in event lines (e.g. Twitch watch streaks) arrive without a size of their own. */
+	.text svg { height: var(--emote); width: var(--emote); vertical-align: middle; }
 	.text img.content { height: auto; max-height: 160px; max-width: 100%; display: block; margin-top: 6px; border-radius: 8px; }
 	.amount { display: inline-block; margin-top: 4px; font-weight: 900; color: #1a1300; background: var(--donation); padding: 1px 8px; border-radius: 999px; font-size: .9em; text-shadow: none; }
 	.msg.donation { border-color: var(--donation) !important; box-shadow: 0 0 0 2px var(--donation), 0 4px 18px rgba(0,0,0,.4); }
