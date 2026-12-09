@@ -1,33 +1,46 @@
-# RealLine 0.1.1
+👉 **Keep RealLine open while you stream.** Your sources and overlay settings carry over when you update.
 
-## What's new in 0.1.1
-- **Overlay link fixed.** In 0.1.0, **Copy link** gave a web address that doesn't exist yet.
-  It now gives `http://127.0.0.1:8789/overlay`, which works in OBS on the same computer.
-- **Host the overlay yourself.** Upload the overlay page to a web host such as Netlify, then
-  paste its address under OBS help (**?**) → **Overlay web address**. Your link then works in
-  OBS on any computer. RealLine checks the address and explains what's wrong if it can't use it.
+## What's new in this version
 
-RealLine is a lightweight chat capture and overlay app for live
-streamers, built on Social Stream Ninja's chat capture scripts and rebuilt in Rust
-(Tauri) to stay small and fast.
+**v{{VERSION}}**
 
-## Downloads
+- **Windows installer.** Install RealLine with a Start menu shortcut, or keep using the portable exe.
+- **Separate Mac downloads** for Apple Silicon (M1 and newer) and Intel Macs.
+- **Overlay link fixed.** In 0.1.0, **Copy link** gave a web address that doesn't exist. It now gives
+  `http://127.0.0.1:8789/overlay`, which works in OBS on the same computer.
+- **Host the overlay online.** Upload the overlay page to a web host such as Netlify, then paste its
+  address under OBS help (**?**) → **Overlay web address**. Your link then works in OBS on any computer.
 
-| System | File | Notes |
-|---|---|---|
-| Windows 10/11 | `RealLine-Windows.exe` | Portable: no installer, just run it. About 7.7 MB. |
-| macOS 11+ (Apple Silicon and Intel) | `RealLine-macOS.dmg` or `RealLine-macOS.zip` | Not notarized yet; see "First launch on a Mac" below. |
+![1. Add your chat · 2. Style your overlay · 3. Copy link to OBS](https://raw.githubusercontent.com/{{REPO}}/{{TAG}}/docs/how-to.png)
 
-## What's in it
+### 💾 Downloads
 
-### Clean and simple
+| Platform | Downloads |
+|:---:|:---:|
+| Windows | [Installer](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline-setup-{{VERSION}}.exe) ([ZIP](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_win_v{{VERSION}}_installer.zip)) / [Portable](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline-portable.exe) ([ZIP](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_win_v{{VERSION}}_portable.zip)) |
+| macOS (Apple Silicon) | [DMG](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_mac_v{{VERSION}}_arm64.dmg) / [ZIP](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_mac_v{{VERSION}}_arm64.zip) |
+| macOS (Intel) | [DMG](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_mac_v{{VERSION}}_x64.dmg) / [ZIP](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_mac_v{{VERSION}}_x64.zip) |
+
+Windows 10/11 and macOS 11 or newer. Not sure which Mac you have? Apple menu → **About This Mac**:
+"Apple M…" is Apple Silicon, "Intel" is Intel.
+
+**First launch on a Mac:** macOS blocks apps that aren't notarized by Apple yet. Open RealLine once, then go to
+**System Settings → Privacy & Security** and click **Open Anyway**. You only do this once.
+
+**Windows SmartScreen** may say it "protected your PC" because the app isn't code-signed yet. Click
+**More info → Run anyway**.
+
+<details>
+<summary><b>Everything RealLine does</b></summary>
+
+#### Clean and simple
 - Two tabs, **Sources** and **Chat Overlay Editor**, in a clean dark design.
 - The OBS link, a **Copy link** button and a live **OBS connected / not connected** status
   are always at the top, with step-by-step help for adding RealLine to OBS.
 - Plain-language status and error messages, keyboard support throughout, and a layout
   that still works on small windows or at 200% zoom.
 
-### Sources
+#### Sources
 - Add chat from **Twitch, YouTube, Kick, TikTok, Facebook, Instagram Live, Rumble,
   X (Twitter) and Discord**, or paste a chat link from any of the 150+ other sites
   Social Stream supports.
@@ -43,7 +56,7 @@ streamers, built on Social Stream Ninja's chat capture scripts and rebuilt in Ru
   follows, subs, raids and watch streaks. When a moderator removes someone's messages,
   they disappear from the feed and the overlay too.
 
-### Chat Overlay Editor (new)
+#### Chat Overlay Editor (new)
 - **8 ready-made looks**, each shown as a small preview: Purple bubble, Frosted glass,
   Clean minimal, Neon arcade, Paper card, Side stripe, Big & bold, Terminal. Save your own
   looks too.
@@ -57,7 +70,7 @@ streamers, built on Social Stream Ninja's chat capture scripts and rebuilt in Ru
 - Highlights for donations, members and chosen keywords; filters for `!commands`,
   bots, platforms, events and long messages.
 
-### OBS overlay
+#### OBS overlay
 - Add a Browser source with the overlay link (the **Copy link** button at the top).
   `http://127.0.0.1:8789/overlay` works in OBS on the same computer, with no internet needed.
 - **Online overlay:** with the overlay page hosted on the web (for example on Netlify), paste
@@ -69,14 +82,12 @@ streamers, built on Social Stream Ninja's chat capture scripts and rebuilt in Ru
 - Follows, subs and other chat events show by default; joins and likes can be turned on
   under **All settings**.
 
-## Removed (compared with Social Stream)
+#### Removed (compared with Social Stream)
 Status & Logs, Event Flow Editor, Remote Camera Feed, Stream Deck setup and Sessions.
 
-## First launch on a Mac
-macOS blocks apps that aren't notarized by Apple. Open RealLine once, then go to
-**System Settings → Privacy & Security** and click **Open Anyway**. You only do this once.
+</details>
 
-## Known limitations
+### Known limitations
 - Tested with live Twitch, YouTube and TikTok chat. The other platforms use the same Social Stream
   capture scripts but haven't been tested in RealLine yet.
 - BTTV, FFZ and 7TV emotes don't show yet.
@@ -84,5 +95,4 @@ macOS blocks apps that aren't notarized by Apple. Open RealLine once, then go to
   open behind other windows instead.
 - RealLine has to be running for the online overlay to show chat.
 
-## License
-GPL-3.0, like Social Stream Ninja, whose capture scripts RealLine includes.
+RealLine is GPL-3.0, like Social Stream Ninja, whose chat capture scripts it includes.

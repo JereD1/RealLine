@@ -98,9 +98,13 @@ A Mac app has to be built on a Mac. Two ways:
 
 - **On GitHub (no Mac needed):** push this folder to a GitHub repository. In the
   **Actions** tab, run the **Build** workflow. It builds on GitHub's Mac and Windows machines
-  and attaches `RealLine-macOS.dmg`, `RealLine-macOS.zip` and `RealLine-Windows.exe` to the
-  run. Pushing a version tag (`git tag v0.1.0`, then `git push --tags`) does the same and
-  also publishes a GitHub Release with [RELEASE_NOTES.md](RELEASE_NOTES.md) as its text.
+  and attaches the Windows installer and portable exe and the Mac `.dmg`/`.zip` for Apple
+  Silicon and Intel to the run.
+- **Releasing:** set the new version in `app/src-tauri/tauri.conf.json` and `Cargo.toml`,
+  update "What's new" in [RELEASE_NOTES.md](RELEASE_NOTES.md), then push a matching tag
+  (`git tag v0.1.2`, `git push origin v0.1.2`). The workflow publishes a "v0.1.2 RELEASE"
+  page with the notes, the how-to picture (`docs/how-to.png`), a downloads table and all
+  eight files.
 - **On a Mac:** run `./build-mac.sh`. It installs what's missing (Apple's command line
   tools, the Tauri CLI) and builds a universal app and disk image into
   `app/src-tauri/target/universal-apple-darwin/release/bundle/`. Install Rust first from

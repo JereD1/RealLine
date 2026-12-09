@@ -1,7 +1,14 @@
 name: Build
 
-# Run by hand from the Actions tab, or automatically when a version tag (v0.1.0, …) is pushed.
-# Tag builds also publish a GitHub Release with RELEASE_NOTES.md as its text.
+# Run by hand from the Actions tab, or automatically when a version tag (v0.1.2, …) is pushed.
+# Tag builds also publish a GitHub Release named "vX.Y.Z RELEASE", with RELEASE_NOTES.md
+# (version, tag and download links filled in) as its text.
+#
+# Release files (X.Y.Z = version in app/src-tauri/tauri.conf.json):
+#   realline-portable.exe            realline_win_vX.Y.Z_portable.zip
+#   realline-setup-X.Y.Z.exe         realline_win_vX.Y.Z_installer.zip
+#   realline_mac_vX.Y.Z_arm64.dmg    realline_mac_vX.Y.Z_arm64.zip
+#   realline_mac_vX.Y.Z_x64.dmg      realline_mac_vX.Y.Z_x64.zip
 on:
   workflow_dispatch:
   push:
@@ -12,7 +19,7 @@ permissions:
 
 jobs:
   macos:
-    name: macOS (Apple Silicon + Intel)
+    name: macOS (Apple Silicon and Intel)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,19 +32,24 @@ jobs:
         with:
           workspaces: app/src-tauri
 
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version "^2" --locked
-
-      - name: Build universal app and disk image
+      - name: Build for Apple Silicon
         working-directory: app/src-tauri
-        run: cargo tauri build --target universal-apple-darwin --bundles app,dmg
+        run: npx --yes @tauri-apps/cli@^2 build --target aarch64-apple-darwin --bundles app,dmg
+
+      - name: Build for Intel
+        working-directory: app/src-tauri
+        run: npx --yes @tauri-apps/cli@^2 build --target x86_64-apple-darwin --bundles app,dmg
 
       - name: Package
         run: |
-          BUNDLE=app/src-tauri/target/universal-apple-darwin/release/bundle
+          V=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
           mkdir -p dist
-          ditto -c -k --keepParent "$BUNDLE/macos/RealLine.app" dist/RealLine-macOS.zip
-          cp "$BUNDLE"/dmg/*.dmg dist/RealLine-macOS.dmg
+          for pair in arm64:aarch64-apple-darwin x64:x86_64-apple-darwin; do
+            ARCH=${pair%%:*}; TARGET=${pair#*:}
+            BUNDLE=app/src-tauri/target/$TARGET/release/bundle
+            ditto -c -k --keepParent "$BUNDLE/macos/RealLine.app" "dist/realline_mac_v${V}_${ARCH}.zip"
+            cp "$BUNDLE"/dmg/*.dmg "dist/realline_mac_v${V}_${ARCH}.dmg"
+          done
           ls -la dist
 
       - uses: actions/upload-artifact@v4
@@ -57,15 +69,22 @@ jobs:
         with:
           workspaces: app/src-tauri
 
-      - name: Build portable exe
+      - name: Build portable exe and installer
         working-directory: app/src-tauri
-        run: cargo build --release
+        run: npx --yes @tauri-apps/cli@^2 build --bundles nsis
 
       - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item app/src-tauri/target/release/realline.exe dist/RealLine-Windows.exe
+          $v = (Get-Content app/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          New-Item -ItemType Directory -Force dist, pack | Out-Null
+          $setup = Get-ChildItem app/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Copy-Item app/src-tauri/target/release/realline.exe dist/realline-portable.exe
+          Copy-Item $setup.FullName "dist/realline-setup-$v.exe"
+          Copy-Item app/src-tauri/target/release/realline.exe pack/RealLine.exe
+          Compress-Archive -Path pack/RealLine.exe -DestinationPath "dist/realline_win_v${v}_portable.zip"
+          Compress-Archive -Path "dist/realline-setup-$v.exe" -DestinationPath "dist/realline_win_v${v}_installer.zip"
+          Get-ChildItem dist
 
       - uses: actions/upload-artifact@v4
         with:
@@ -85,7 +104,18 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Fill in the release notes
+        run: |
+          V=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$V" ]; then
+            echo "Tag $GITHUB_REF_NAME doesn't match the app version $V in tauri.conf.json"; exit 1
+          fi
+          sed -e "s|{{VERSION}}|$V|g" -e "s|{{TAG}}|$GITHUB_REF_NAME|g" -e "s|{{REPO}}|$GITHUB_REPOSITORY|g" \
+            RELEASE_NOTES.md > notes.md
+
       - uses: softprops/action-gh-release@v2
         with:
-          body_path: RELEASE_NOTES.md
+          name: ${{ github.ref_name }} RELEASE
+          body_path: notes.md
           files: dist/*
+          make_latest: true
