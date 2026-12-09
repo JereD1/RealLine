@@ -12,7 +12,7 @@ use axum::extract::{Path as AxPath, Query, State as AxState};
 use axum::http::{header, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{Html, IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::Router;
 use futures_util::stream::{self, Stream, StreamExt};
 use include_dir::{include_dir, Dir};
@@ -27,6 +27,9 @@ static CAPTURE: Dir = include_dir!("$CARGO_MANIFEST_DIR/../capture");
 static OVERLAY: Dir = include_dir!("$CARGO_MANIFEST_DIR/../overlay");
 const SHIM: &str = include_str!("shim.js");
 const SCHEMA_JS: &str = include_str!("../../ui/schema.js");
+const RELAY_HTML: &str = include_str!("relay.html");
+/// The online copy of the overlay (GitHub Pages). It gets chat from the hidden relay window.
+const ONLINE_OVERLAY: &str = "https://jered1.github.io/RealLine/";
 const FIRST_PORT: u16 = 8789;
 
 // ---------- state ----------
@@ -65,6 +68,9 @@ struct Saved {
     overlay: Value,
     #[serde(default)]
     capture: Value,
+    /// Private code that ties the online overlay link to this app.
+    #[serde(default)]
+    session: String,
 }
 
 struct Shared {
@@ -76,14 +82,24 @@ struct Shared {
     next_msg_id: AtomicU64,
     /// Overlay pages connected right now, not counting the editor's preview (i.e. OBS).
     obs_clients: AtomicUsize,
+    /// Online overlay pages connected through the relay window.
+    remote_clients: AtomicUsize,
     app: OnceLock<AppHandle>,
 }
 
 impl Shared {
     fn obs_changed(&self) {
         if let Some(app) = self.app.get() {
-            let _ = app.emit_to("main", "obs", self.obs_clients.load(Ordering::Relaxed));
+            let _ = app.emit_to("main", "obs", self.overlay_clients());
         }
+    }
+
+    fn overlay_clients(&self) -> usize {
+        self.obs_clients.load(Ordering::Relaxed) + self.remote_clients.load(Ordering::Relaxed)
+    }
+
+    fn online_url(&self) -> String {
+        format!("{ONLINE_OVERLAY}?session={}", self.saved.lock().unwrap().session)
     }
 
     fn persist(&self) {
@@ -257,11 +273,54 @@ fn app_info(window: tauri::Window, state: St<'_>) -> Result<Value, String> {
     let port = *state.port.lock().unwrap();
     Ok(json!({
         "port": port,
-        "overlayUrl": format!("http://127.0.0.1:{port}/overlay"),
+        "overlayUrl": state.online_url(),
+        "localUrl": format!("http://127.0.0.1:{port}/overlay"),
         "version": env!("CARGO_PKG_VERSION"),
         "configPath": state.config_path.to_string_lossy(),
-        "obsClients": state.obs_clients.load(Ordering::Relaxed),
+        "obsClients": state.overlay_clients(),
     }))
+}
+
+/// Replaces the online link with a new one; anyone using the old link stops getting chat.
+#[tauri::command]
+fn new_overlay_link(app: AppHandle, window: tauri::Window, state: St<'_>) -> Result<String, String> {
+    require_main(&window)?;
+    state.saved.lock().unwrap().session = new_session_code();
+    state.persist();
+    state.remote_clients.store(0, Ordering::Relaxed);
+    state.obs_changed();
+    if let Some(relay) = app.get_webview_window("relay") {
+        let _ = relay.eval("location.reload()");
+    }
+    Ok(state.online_url())
+}
+
+fn new_session_code() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    const ABC: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
+    let mut out = String::new();
+    for i in 0..2u64 {
+        let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+        h.write_u64(now_ms() ^ i);
+        h.write_u32(std::process::id());
+        let mut v = h.finish();
+        for _ in 0..6 {
+            out.push(ABC[(v % ABC.len() as u64) as usize] as char);
+            v /= ABC.len() as u64;
+        }
+    }
+    out
+}
+
+/// Hidden window that forwards overlay traffic to the online overlay page.
+fn open_relay_window(app: &AppHandle, port: u16) {
+    let Ok(url) = Url::parse(&format!("http://127.0.0.1:{port}/relay")) else { return };
+    let _ = WebviewWindowBuilder::new(app, "relay", WebviewUrl::External(url))
+        .title("RealLine online link")
+        .visible(false)
+        .skip_taskbar(true)
+        .background_throttling(BackgroundThrottlingPolicy::Disabled)
+        .build();
 }
 
 #[tauri::command]
@@ -464,6 +523,18 @@ async fn overlay_page() -> Response {
     }
 }
 
+async fn relay_page(AxState(shared): AxState<Arc<Shared>>) -> Response {
+    let session = shared.saved.lock().unwrap().session.clone();
+    ([(header::CACHE_CONTROL, "no-store")], Html(RELAY_HTML.replace("__SESSION__", &session))).into_response()
+}
+
+async fn remote_count(AxState(shared): AxState<Arc<Shared>>, body: String) -> StatusCode {
+    let Ok(n) = body.trim().parse::<usize>() else { return StatusCode::BAD_REQUEST };
+    shared.remote_clients.store(n.min(1000), Ordering::Relaxed);
+    shared.obs_changed();
+    StatusCode::NO_CONTENT
+}
+
 async fn overlay_schema() -> Response {
     ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SCHEMA_JS).into_response()
 }
@@ -502,7 +573,8 @@ async fn overlay_events(
     AxState(shared): AxState<Arc<Shared>>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
-    let guard = if params.contains_key("preview") {
+    // The editor preview and the relay window aren't OBS, so they don't count as one.
+    let guard = if params.contains_key("preview") || params.contains_key("relay") {
         ObsClient(None)
     } else {
         shared.obs_clients.fetch_add(1, Ordering::Relaxed);
@@ -536,6 +608,8 @@ fn start_overlay_server(shared: Arc<Shared>, listener: std::net::TcpListener) {
             .route("/status", get(overlay_status))
             .route("/events", get(overlay_events))
             .route("/icons/{name}", get(overlay_icon))
+            .route("/relay", get(relay_page))
+            .route("/remote", post(remote_count))
             .with_state(shared);
         let _ = axum::serve(listener, router).await;
     });
@@ -551,6 +625,11 @@ fn main() {
                 .ok()
                 .and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok())
                 .unwrap_or_default();
+            let mut saved: Saved = saved;
+            let new_session = saved.session.is_empty();
+            if new_session {
+                saved.session = new_session_code();
+            }
             let (tx, _) = broadcast::channel(512);
             let shared = Arc::new(Shared {
                 saved: Mutex::new(saved),
@@ -560,12 +639,17 @@ fn main() {
                 config_path,
                 next_msg_id: AtomicU64::new(1),
                 obs_clients: AtomicUsize::new(0),
+                remote_clients: AtomicUsize::new(0),
                 app: OnceLock::new(),
             });
             let _ = shared.app.set(app.handle().clone());
             if let Some((listener, port)) = bind_overlay_port() {
                 *shared.port.lock().unwrap() = port;
                 start_overlay_server(shared.clone(), listener);
+                open_relay_window(app.handle(), port);
+            }
+            if new_session {
+                shared.persist();
             }
             let sources = shared.saved.lock().unwrap().sources.clone();
             app.manage(shared);
@@ -611,6 +695,7 @@ fn main() {
             set_overlay_config,
             send_test_message,
             clear_overlay,
+            new_overlay_link,
             ingest,
             capture_settings,
             source_ready

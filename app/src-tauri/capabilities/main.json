@@ -15,6 +15,7 @@
     "allow-get-overlay-config",
     "allow-set-overlay-config",
     "allow-send-test-message",
-    "allow-clear-overlay"
+    "allow-clear-overlay",
+    "allow-new-overlay-link"
   ]
 }

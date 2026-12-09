@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>RealLine online link</title>
+</head>
+<body>
+<script>
+// Runs in a hidden window. Sends everything the local overlay gets (chat, settings, clear)
+// to the online overlay page over VDO.Ninja's peer-to-peer data channel. VDO.Ninja's server
+// only introduces the two sides; the chat itself goes straight from this app to the page.
+(function () {
+	var SESSION = "__SESSION__";
+	var ROOM = "realline_" + SESSION;
+	var VDO = "https://vdo.ninja";
+	var peers = {};
+	var lastConfig = null;
+
+	var frame = document.createElement("iframe");
+	frame.allow = "autoplay";
+	frame.src = VDO + "/?ln&salt=vdo.ninja&password=false&room=" + ROOM + "&push=" + ROOM +
+		"&vd=0&ad=0&autostart&cleanoutput&view&label=RealLine";
+	document.body.appendChild(frame);
+
+	function send(packet, uuid) {
+		try { frame.contentWindow.postMessage({ sendData: { overlayNinja: packet }, type: "pcs", UUID: uuid }, VDO); } catch (e) {}
+	}
+	function report() {
+		fetch("/remote", { method: "POST", body: String(Object.keys(peers).length) }).catch(function () {});
+	}
+
+	window.addEventListener("message", function (e) {
+		if (e.source !== frame.contentWindow || !e.data || typeof e.data !== "object") return;
+		var d = e.data;
+		if ((d.action === "push-connection-info" || d.action === "view-connection-info") && d.UUID && d.value) {
+			if (!peers[d.UUID]) { peers[d.UUID] = true; report(); }
+			// A page that just opened gets the current look straight away.
+			if (lastConfig) send(lastConfig, d.UUID);
+		} else if ((d.action === "push-connection" || d.action === "view-connection") && d.UUID && "value" in d && !d.value) {
+			if (peers[d.UUID]) { delete peers[d.UUID]; report(); }
+		}
+	});
+
+	function connect() {
+		var es = new EventSource("/events?relay=1");
+		es.onmessage = function (e) {
+			var packet;
+			try { packet = JSON.parse(e.data); } catch (err) { return; }
+			if (packet.kind === "config") lastConfig = packet;
+			for (var uuid in peers) send(packet, uuid);
+		};
+	}
+	report();
+	connect();
+})();
+</script>
+</body>
+</html>

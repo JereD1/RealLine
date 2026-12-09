@@ -51,8 +51,11 @@ streamers, built on Social Stream Ninja's chat capture scripts and rebuilt in Ru
   bots, platforms, events and long messages.
 
 ### OBS overlay
-- Add a Browser source with `http://127.0.0.1:8789/overlay` (the **Copy link** button at
-  the top). No account, no session ID, nothing hosted online.
+- The overlay link is a web page (`https://jered1.github.io/RealLine/?session=…`) that works
+  in OBS on any computer and in other streaming apps that show web pages. Chat goes from
+  RealLine to the page peer-to-peer over VDO.Ninja; no account needed.
+- **Make a new link** replaces the link if it was shared by mistake.
+- Without internet, `http://127.0.0.1:8789/overlay` works in OBS on the same computer.
 - Shows platform icons, badges, avatars, memberships, replies and donation amounts.
 - Follows, subs and other chat events show by default; joins and likes can be turned on
   under **All settings**.
@@ -70,8 +73,7 @@ macOS blocks apps that aren't notarized by Apple. Open RealLine once, then go to
 - BTTV, FFZ and 7TV emotes don't show yet.
 - On macOS before version 14, hidden chat windows pause after about 5 minutes. Leave them
   open behind other windows instead.
-- The overlay is served to the same computer only (`127.0.0.1`), so OBS has to run on the
-  machine running RealLine.
+- RealLine has to be running for the online overlay to show chat.
 
 ## License
 GPL-3.0, like Social Stream Ninja, whose capture scripts RealLine includes.

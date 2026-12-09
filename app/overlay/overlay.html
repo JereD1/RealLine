@@ -86,14 +86,14 @@
 	@keyframes out-shrink { to { opacity: 0; transform: scale(.7); } }
 	@keyframes out-slide { to { opacity: 0; transform: translateX(-60px); } }
 	#status { position: fixed; top: 6px; left: 6px; font: 12px system-ui; color: #fff; background: rgba(200,40,60,.85); padding: 3px 8px; border-radius: 6px; display: none; }
-	body.preview #status.show { display: block; }
+	body.preview #status.show, body.browser #status.show { display: block; }
 </style>
 <style id="custom"></style>
 </head>
 <body>
 <div id="wrap"><div id="chat"></div></div>
 <div id="status">Not connected to the app</div>
-<script src="/schema.js"></script>
+<script src="schema.js"></script>
 <script>
 (function () {
 	var S = window.REALLINE;
@@ -258,7 +258,7 @@
 
 		var av = document.createElement("img");
 		av.className = "avatar";
-		av.src = d.chatimg || "/icons/unknown.png";
+		av.src = d.chatimg || "icons/unknown.png";
 		av.onerror = function () { av.style.visibility = "hidden"; };
 		el.appendChild(av);
 
@@ -266,7 +266,7 @@
 		var head = document.createElement("div"); head.className = "head";
 		if (d.type) {
 			var pi = document.createElement("img"); pi.className = "picon"; pi.alt = "";
-			pi.src = "/icons/" + encodeURIComponent(d.type) + ".png";
+			pi.src = "icons/" + encodeURIComponent(d.type) + ".png";
 			pi.onerror = function () { pi.onerror = null; pi.src = "https://socialstream.ninja/sources/images/" + encodeURIComponent(d.type) + ".png"; };
 			head.appendChild(pi);
 		}
@@ -342,7 +342,43 @@
 	});
 
 	var statusEl = document.getElementById("status");
+	// Online link (?session=…): chat arrives from RealLine over VDO.Ninja's peer-to-peer data
+	// channel. Opened from RealLine itself, the page reads the app's event stream instead.
+	var session = (params.get("session") || "").replace(/[^a-z0-9]/gi, "");
+	// The status note is for people checking the page in a browser, never on stream in OBS.
+	if (!window.obsstudio) document.body.classList.add("browser");
+	function connectOnline() {
+		var VDO = "https://vdo.ninja", app = {};
+		statusEl.textContent = "Waiting for RealLine… Open the app on your streaming PC.";
+		statusEl.classList.add("show");
+		var frame = document.createElement("iframe");
+		frame.allow = "autoplay";
+		frame.style.cssText = "position:fixed;left:-100px;top:-100px;width:0;height:0;border:0";
+		frame.src = VDO + "/?ln&salt=vdo.ninja&password=false&push&notmobile&label=overlay&vd=0&ad=0&novideo&noaudio&autostart&cleanoutput&room=realline_" + session;
+		document.body.appendChild(frame);
+		window.addEventListener("message", function (e) {
+			if (e.source !== frame.contentWindow || !e.data || typeof e.data !== "object") return;
+			var d = e.data;
+			if (d.dataReceived && d.dataReceived.overlayNinja) {
+				if (d.UUID) app[d.UUID] = true;
+				statusEl.classList.remove("show");
+				handle(d.dataReceived.overlayNinja);
+			} else if ((d.action === "push-connection" || d.action === "view-connection") && d.UUID && "value" in d && !d.value && app[d.UUID]) {
+				delete app[d.UUID];
+				if (!Object.keys(app).length) {
+					statusEl.textContent = "RealLine disconnected. Waiting for it to come back…";
+					statusEl.classList.add("show");
+				}
+			}
+		});
+	}
 	function connect() {
+		if (session) return connectOnline();
+		if (location.protocol === "https:") {
+			statusEl.textContent = "This link is missing its session code. Copy the overlay link from RealLine again.";
+			statusEl.classList.add("show");
+			return;
+		}
 		var es = new EventSource(preview ? "/events?preview=1" : "/events");
 		es.onopen = function () { statusEl.classList.remove("show"); };
 		es.onmessage = function (e) { try { handle(JSON.parse(e.data)); } catch (err) {} };

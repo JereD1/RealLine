@@ -2,6 +2,7 @@ fn main() {
     println!("cargo:rerun-if-changed=../capture");
     println!("cargo:rerun-if-changed=../overlay");
     println!("cargo:rerun-if-changed=src/shim.js");
+    println!("cargo:rerun-if-changed=src/relay.html");
     println!("cargo:rerun-if-changed=../ui");
 
     // Declaring the app's commands lets capabilities grant them per window.
@@ -19,6 +20,7 @@ fn main() {
             "set_overlay_config",
             "send_test_message",
             "clear_overlay",
+            "new_overlay_link",
             "ingest",
             "capture_settings",
             "source_ready",

@@ -1,0 +1,43 @@
+name: Online overlay
+
+# Publishes the chat overlay to GitHub Pages (https://jered1.github.io/RealLine/), so the
+# overlay link works on any computer. RealLine sends chat to it over VDO.Ninja.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/overlay/**"
+      - "app/ui/schema.js"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the overlay page together
+        run: |
+          mkdir -p site
+          cp app/overlay/overlay.html site/index.html
+          cp app/ui/schema.js site/schema.js
+          cp -r app/overlay/icons site/icons
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

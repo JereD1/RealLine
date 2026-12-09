@@ -37,9 +37,22 @@ Older versions pause hidden windows after about 5 minutes, so leave those window
 2. **Chat Overlay Editor** → choose a look, then adjust it. **Simple** shows the 8 settings most people
    need; **All settings** shows everything. Changes save automatically and update OBS live.
    Demo messages only show in the preview.
-3. In OBS add a **Browser** source with the overlay link (**Copy link** at the top right,
-   `http://127.0.0.1:8789/overlay`). Width 600, height 800 is a good start. The top bar
-   shows **OBS connected** once OBS opens it; the **?** button has step-by-step help.
+3. In OBS add a **Browser** source with the overlay link (**Copy link** at the top right).
+   Width 600, height 800 is a good start. The top bar shows **OBS connected** once OBS
+   opens it; the **?** button has step-by-step help.
+
+### The overlay link
+
+The link is a web page, `https://jered1.github.io/RealLine/?session=<your code>`, so it
+works in OBS on any computer and in any streaming app that can show a web page. RealLine
+sends chat to it peer-to-peer over [VDO.Ninja](https://vdo.ninja)'s data channel; VDO.Ninja's
+server only connects the two sides. RealLine has to be running. The session code is made on
+first launch; **Make a new link** in the OBS help replaces it.
+
+Without internet, `http://127.0.0.1:8789/overlay` still works in OBS on the same computer.
+
+The page is published from `app/overlay/` by `.github/workflows/pages.yml`. It needs
+GitHub Pages turned on once: repo **Settings → Pages → Source: GitHub Actions**.
 
 Status for each source is also readable at `http://127.0.0.1:8789/status`.
 
@@ -49,9 +62,10 @@ Status for each source is also readable at `http://127.0.0.1:8789/status`.
 |---|---|
 | `app/src-tauri/src/main.rs` | Rust core: source windows, message relay, local overlay server |
 | `app/src-tauri/src/shim.js` | Stand-in for the browser-extension API the capture scripts expect |
+| `app/src-tauri/src/relay.html` | Hidden page that sends overlay traffic to the online overlay |
 | `app/ui/` | Main window (Sources, Chat Overlay Editor). Design rules: `DESIGN.md` |
 | `app/ui/schema.js` | Every overlay setting and preset; drives the editor and the overlay |
-| `app/overlay/overlay.html` | The page OBS loads |
+| `app/overlay/overlay.html` | The page OBS loads, locally or online (GitHub Pages) |
 | `app/capture/` | Capture scripts copied from Social Stream (generated) |
 | `app/tools/sync_capture.py` | Re-copies capture scripts from an updated Social Stream checkout |
 | `.github/workflows/build.yml` | Cloud build for macOS and Windows, and GitHub Releases |

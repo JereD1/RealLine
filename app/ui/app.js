@@ -12,7 +12,8 @@
 		if (!mock) return T.core.invoke(cmd, args || {});
 		args = args || {};
 		switch (cmd) {
-			case "app_info": return Promise.resolve({ port: 8789, overlayUrl: "http://127.0.0.1:8789/overlay", version: "dev", obsClients: 0 });
+			case "app_info": return Promise.resolve({ port: 8789, overlayUrl: "https://jered1.github.io/RealLine/?session=demo12345678", localUrl: "http://127.0.0.1:8789/overlay", version: "dev", obsClients: 0 });
+			case "new_overlay_link": return Promise.resolve("https://jered1.github.io/RealLine/?session=new" + Date.now().toString(36));
 			case "list_sources": return Promise.resolve(mockState.sources);
 			case "get_overlay_config": return Promise.resolve(mockState.overlay);
 			case "set_overlay_config": mockState.overlay = args.config; return Promise.resolve();
@@ -188,6 +189,19 @@
 	}
 	$("obs-copy").addEventListener("click", function () { copyOverlayLink($("obs-copy")); });
 	$("obs-dialog-copy").addEventListener("click", function () { copyOverlayLink($("obs-dialog-copy")); });
+	$("obs-local-copy").addEventListener("click", function () {
+		copyText(info.localUrl, "Link copied. It works in OBS on this computer only.");
+		flashButton($("obs-local-copy"), "Copied");
+	});
+	function showOverlayLink(url) { info.overlayUrl = url; $("obs-link").textContent = $("overlay-url").textContent = url; }
+	$("obs-new-link").addEventListener("click", function () {
+		askConfirm("Make a new overlay link?", "The old link stops showing chat. You'll need to paste the new link into OBS.", "Make new link", function () {
+			invoke("new_overlay_link").then(function (url) {
+				showOverlayLink(url);
+				copyText(url, "New link copied. Paste it into your Browser source in OBS.");
+			}).catch(toastErr);
+		});
+	});
 	function openObsHelp() { $("obs-dialog").showModal(); $("obs-dialog-copy").focus(); }
 	$("obs-how").addEventListener("click", openObsHelp);
 
@@ -898,7 +912,9 @@
 	updateUndo();
 	invoke("app_info").then(function (i) {
 		info = i;
-		$("obs-link").textContent = $("overlay-url").textContent = i.overlayUrl;
+		info.localUrl = i.localUrl || "http://127.0.0.1:" + i.port + "/overlay";
+		$("obs-local-link").textContent = info.localUrl;
+		showOverlayLink(i.overlayUrl);
 		setObs(i.obsClients);
 		document.querySelectorAll("img[data-icon]").forEach(function (img) { img.src = iconUrl(img.dataset.icon); });
 		return invoke("get_overlay_config");
