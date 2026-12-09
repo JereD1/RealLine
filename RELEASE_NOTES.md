@@ -4,12 +4,13 @@
 
 **v{{VERSION}}**
 
+- **Your overlay link works anywhere.** **Copy link** now gives
+  `https://realline.netlify.app/?session=…`, which works in OBS on any computer and in other streaming
+  apps that show web pages. Chat goes from RealLine to the page peer-to-peer; no account needed.
 - **Windows installer.** Install RealLine with a Start menu shortcut, or keep using the portable exe.
 - **Separate Mac downloads** for Apple Silicon (M1 and newer) and Intel Macs.
-- **Overlay link fixed.** In 0.1.0, **Copy link** gave a web address that doesn't exist. It now gives
-  `http://127.0.0.1:8789/overlay`, which works in OBS on the same computer.
-- **Host the overlay online.** Upload the overlay page to a web host such as Netlify, then paste its
-  address under OBS help (**?**) → **Overlay web address**. Your link then works in OBS on any computer.
+- **Make a new link** (in the OBS help) replaces your link if it was shared by mistake.
+- No internet? `http://127.0.0.1:8789/overlay` still works in OBS on the same computer.
 
 ![1. Add your chat · 2. Style your overlay · 3. Copy link to OBS](https://raw.githubusercontent.com/{{REPO}}/{{TAG}}/docs/how-to.png)
 
@@ -71,13 +72,11 @@ Windows 10/11 and macOS 11 or newer. Not sure which Mac you have? Apple menu →
   bots, platforms, events and long messages.
 
 #### OBS overlay
-- Add a Browser source with the overlay link (the **Copy link** button at the top).
-  `http://127.0.0.1:8789/overlay` works in OBS on the same computer, with no internet needed.
-- **Online overlay:** with the overlay page hosted on the web (for example on Netlify), paste
-  its address under OBS help → **Overlay web address**. Your link then works in OBS on any
-  computer and in other streaming apps that show web pages. Chat goes from RealLine to the
+- Add a Browser source with the overlay link (the **Copy link** button at the top). It works in OBS
+  on any computer and in other streaming apps that show web pages. Chat goes from RealLine to the
   page peer-to-peer over VDO.Ninja; no account needed.
-- **Make a new link** replaces the online link if it was shared by mistake.
+- **Make a new link** replaces your link if it was shared by mistake.
+- Without internet, `http://127.0.0.1:8789/overlay` works in OBS on the same computer.
 - Shows platform icons, badges, avatars, memberships, replies and donation amounts.
 - Follows, subs and other chat events show by default; joins and likes can be turned on
   under **All settings**.

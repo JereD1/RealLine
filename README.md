@@ -43,22 +43,23 @@ Older versions pause hidden windows after about 5 minutes, so leave those window
 
 ### The overlay link
 
-Out of the box the link is `http://127.0.0.1:8789/overlay`, which works in OBS on the same
-computer. With the overlay page hosted online, the link becomes
-`https://<your site>/?session=<your code>`: it works in OBS on any computer and in any
-streaming app that can show a web page. RealLine sends chat to it peer-to-peer over
+The link is `https://realline.netlify.app/?session=<your code>`. It works in OBS on any
+computer and in any streaming app that can show a web page. RealLine sends chat to it peer-to-peer over
 [VDO.Ninja](https://vdo.ninja)'s data channel; VDO.Ninja's server only connects the two
 sides. RealLine has to be running. The session code is made on first launch; **Make a new
 link** in the OBS help replaces it.
 
-To host the page:
+Without internet, `http://127.0.0.1:8789/overlay` (in the OBS help) works in OBS on the same
+computer.
 
-1. Run `python app/tools/build_overlay_site.py`. It writes `dist/overlay-site/` (and a zip).
-2. Upload that folder to any https static host, e.g. drag it onto
-   [app.netlify.com/drop](https://app.netlify.com/drop).
-3. In RealLine, open the OBS help (**?**) → **Overlay web address**, paste the site's address
-   and click **Save**. To give every copy of RealLine that address, set `ONLINE_OVERLAY` in
-   `app/src-tauri/src/main.rs` and rebuild.
+The page is published to Netlify from this repo on every push: `netlify.toml` runs
+`app/tools/build_overlay_site.py`, which puts `app/overlay/overlay.html` (as `index.html`),
+`app/ui/schema.js` and the icons into `dist/overlay-site/`. The address is `ONLINE_OVERLAY`
+in `app/src-tauri/src/main.rs`.
+
+To use your own copy of the page instead: run the script, upload `dist/overlay-site/` to any
+https host, and paste its address in RealLine under OBS help (**?**) → **Host the overlay page
+yourself**.
 
 Status for each source is also readable at `http://127.0.0.1:8789/status`.
 
@@ -74,7 +75,7 @@ Status for each source is also readable at `http://127.0.0.1:8789/status`.
 | `app/overlay/overlay.html` | The page OBS loads, from RealLine or from a web host |
 | `app/capture/` | Capture scripts copied from Social Stream (generated) |
 | `app/tools/sync_capture.py` | Re-copies capture scripts from an updated Social Stream checkout |
-| `app/tools/build_overlay_site.py` | Builds the overlay page folder to upload to a web host |
+| `app/tools/build_overlay_site.py` | Builds the overlay page folder Netlify publishes (see `netlify.toml`) |
 | `.github/workflows/build.yml` | Cloud build for macOS and Windows, and GitHub Releases |
 | `build-mac.sh` | Builds the Mac app on a Mac |
 | `RELEASE_NOTES.md` | Notes for the current version |

@@ -195,14 +195,14 @@
 		<li><p>Keep RealLine open while you stream. You can minimize it.</p></li>
 	</ol>
 	<details class="local-link" id="online-setup">
-		<summary>Overlay web address</summary>
+		<summary>Host the overlay page yourself</summary>
 		<form id="online-form" novalidate>
-			<label for="online-base">Where the overlay page is hosted</label>
+			<label for="online-base">Overlay web address</label>
 			<div class="link-row">
-				<input id="online-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://your-name.netlify.app" aria-describedby="online-hint online-error">
+				<input id="online-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://realline.netlify.app" aria-describedby="online-hint online-error">
 				<button class="btn sm" type="submit" id="online-save">Save</button>
 			</div>
-			<p class="sub small" id="online-hint">With an address, your link works in OBS on any computer. Leave it empty to use the built-in address, if there is one.</p>
+			<p class="sub small" id="online-hint">Your link uses RealLine's page at realline.netlify.app. To use your own copy of the overlay page instead, paste its address here. Leave it empty to go back to RealLine's page.</p>
 			<p class="error" id="online-error" role="alert"></p>
 		</form>
 	</details>

@@ -1,0 +1,5 @@
+# Netlify (realline.netlify.app) publishes only the online overlay page, rebuilt on every push.
+# RealLine's overlay link points here: https://realline.netlify.app/?session=<code>
+[build]
+  command = "python3 app/tools/build_overlay_site.py"
+  publish = "dist/overlay-site"

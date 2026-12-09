@@ -8,7 +8,7 @@
 	// ---------------- backend (or an in-memory stand-in when opened in a plain browser) ----------------
 	var mock = !T;
 	function mockLinks() {
-		var local = "http://127.0.0.1:8789/overlay", online = mockState.base ? mockState.base + "?session=" + mockState.session : null;
+		var local = "http://127.0.0.1:8789/overlay", online = (mockState.base || "https://realline.netlify.app/") + "?session=" + mockState.session;
 		return { overlayUrl: online || local, onlineUrl: online, localUrl: local, onlineBase: mockState.base };
 	}
 	var mockState = { sources: [], overlay: {}, session: "demo12345678", base: "" };

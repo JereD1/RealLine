@@ -28,9 +28,9 @@ static OVERLAY: Dir = include_dir!("$CARGO_MANIFEST_DIR/../overlay");
 const SHIM: &str = include_str!("shim.js");
 const SCHEMA_JS: &str = include_str!("../../ui/schema.js");
 const RELAY_HTML: &str = include_str!("relay.html");
-/// Built-in address of the online overlay page (see app/tools/build_overlay_site.py). Empty
-/// until it's hosted; users can also set their own under OBS help > Overlay web address.
-const ONLINE_OVERLAY: &str = "";
+/// Built-in address of the online overlay page, published to Netlify from app/overlay by
+/// netlify.toml. Users can host their own and set it under OBS help > Overlay web address.
+const ONLINE_OVERLAY: &str = "https://realline.netlify.app/";
 const FIRST_PORT: u16 = 8789;
 
 // ---------- state ----------
