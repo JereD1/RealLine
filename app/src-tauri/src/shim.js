@@ -74,6 +74,14 @@
 				setTimeout(function () { cb(true); }, 0);
 				return;
 			}
+			if (msg.tiktokStatus) {
+				// TikTok's script reports what the page shows instead of chat: a log-in prompt, an
+				// ended live, a security check. "connected" means chat is visible again.
+				var ts = msg.tiktokStatus;
+				invoke("source_notice", { source: SOURCE_ID, notice: ts.status === "connected" ? null : String(ts.error || ts.message || ts.status || "") }).catch(function () {});
+				setTimeout(function () { cb(true); }, 0);
+				return;
+			}
 			if (msg.getSettings) {
 				invoke("capture_settings", { source: SOURCE_ID }).then(
 					function (s) { cb({ state: true, streamID: "realline", settings: s || {} }); },
@@ -100,6 +108,11 @@
 		set: function (obj, cb) { for (var k in obj) store[k] = obj[k]; if (typeof cb === "function") setTimeout(cb, 0); return Promise.resolve(); },
 		remove: function (k, cb) { delete store[k]; if (typeof cb === "function") setTimeout(cb, 0); return Promise.resolve(); }
 	};
+
+	// TikTok's script only reports log-in prompts and ended lives inside an app it recognizes.
+	if (/(^|\.)tiktok\.com$/.test(location.hostname)) {
+		try { window.__SSAPP_TAB_ID__ = 0; } catch (e) {}
+	}
 
 	try {
 		if (!window.chrome) window.chrome = {};

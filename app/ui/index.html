@@ -51,6 +51,7 @@
 		<button class="btn sm" id="obs-copy"><svg class="i"><use href="#i-copy"/></svg><span class="label">Copy link</span></button>
 		<button class="btn ghost icon sm" id="obs-how" aria-label="How to add RealLine to OBS" title="How to add to OBS"><svg class="i"><use href="#i-help"/></svg></button>
 	</div>
+	<button class="btn ghost icon sm" id="app-more" aria-label="More options" aria-haspopup="menu" aria-expanded="false" title="More options"><svg class="i"><use href="#i-more"/></svg></button>
 </header>
 
 <main>
@@ -242,6 +243,21 @@
 		<div class="dialog-actions">
 			<button type="button" class="btn ghost" id="text-cancel">Cancel</button>
 			<button type="submit" class="btn" id="text-ok">OK</button>
+		</div>
+	</form>
+</dialog>
+
+<!-- Uninstall -->
+<dialog id="uninstall-dialog" aria-labelledby="uninstall-title" aria-describedby="uninstall-body">
+	<form id="uninstall-form">
+		<h2 id="uninstall-title">Uninstall RealLine?</h2>
+		<p id="uninstall-body" class="sub"></p>
+		<label class="check" id="uninstall-data-row"><input type="checkbox" id="uninstall-data" checked><span>Also delete my sources, overlay style and chat sign-ins</span></label>
+		<p class="sub small" id="uninstall-note"></p>
+		<p class="error" id="uninstall-error" role="alert"></p>
+		<div class="dialog-actions">
+			<button type="button" class="btn ghost" id="uninstall-cancel">Cancel</button>
+			<button type="submit" class="btn danger" id="uninstall-ok">Uninstall</button>
 		</div>
 	</form>
 </dialog>

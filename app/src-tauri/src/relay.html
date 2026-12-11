@@ -26,7 +26,7 @@
 		try { frame.contentWindow.postMessage({ sendData: { overlayNinja: packet }, type: "pcs", UUID: uuid }, VDO); } catch (e) {}
 	}
 	function report() {
-		fetch("/remote", { method: "POST", body: String(Object.keys(peers).length) }).catch(function () {});
+		fetch("/remote", { method: "POST", headers: { "X-RealLine": "relay" }, body: String(Object.keys(peers).length) }).catch(function () {});
 	}
 
 	window.addEventListener("message", function (e) {

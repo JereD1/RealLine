@@ -276,6 +276,11 @@ dialog .optional { color: var(--text-3); font-weight: 400; }
 dialog textarea { margin-top: 12px; }
 .opens { margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--text-3); overflow-wrap: anywhere; }
 .opens .i { width: 12px; height: 12px; vertical-align: -2px; color: var(--ok); }
+dialog label.check { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 0; font-weight: 400; cursor: pointer; }
+dialog label.check[hidden] { display: none; }
+.check input { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+#uninstall-body { overflow-wrap: anywhere; }
+#topbar #app-more { margin-left: 4px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 
 .how { margin: 16px 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }

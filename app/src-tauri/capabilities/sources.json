@@ -6,5 +6,5 @@
   "remote": {
     "urls": ["https://*"]
   },
-  "permissions": ["allow-ingest", "allow-capture-settings", "allow-source-ready"]
+  "permissions": ["allow-ingest", "allow-capture-settings", "allow-source-ready", "allow-source-notice"]
 }

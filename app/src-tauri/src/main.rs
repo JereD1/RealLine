@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::convert::Infallible;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::OnceLock;
 use std::sync::{Arc, Mutex};
@@ -58,6 +58,9 @@ struct SourceStatus {
     capturing: Option<bool>,
     current_url: String,
     last_error: Option<String>,
+    /// What the chat site shows instead of chat, as its capture script reports it
+    /// (for example TikTok asking to log in, or the live having ended).
+    notice: Option<String>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -75,6 +78,10 @@ struct Saved {
     /// Where the online overlay page is hosted, if not the built-in address.
     #[serde(default)]
     online_base: String,
+    /// Settings from a newer RealLine that this version doesn't know, kept so saving here
+    /// doesn't erase them.
+    #[serde(flatten)]
+    extra: serde_json::Map<String, Value>,
 }
 
 struct Shared {
@@ -463,11 +470,16 @@ async fn reload_source(app: AppHandle, window: tauri::Window, state: St<'_>, id:
         .find(|s| s.id == id)
         .cloned()
         .ok_or("unknown source")?;
-    if let Some(w) = app.get_webview_window(&format!("src-{id}")) {
-        let _ = w.destroy();
-    }
     state.status.lock().unwrap().remove(&id);
-    open_source_window(&app, &src)?;
+    // Load the chat page again in the same window. Closing it and opening a new one doesn't
+    // work: the old window is still there for a moment, so no new one was opened.
+    match app.get_webview_window(&format!("src-{id}")) {
+        Some(w) => {
+            let url: Url = src.url.parse().map_err(|e| format!("Invalid URL: {e}"))?;
+            w.navigate(url).map_err(|e| e.to_string())?;
+        }
+        None => open_source_window(&app, &src)?,
+    }
     emit_sources(&app, &state);
     Ok(())
 }
@@ -516,13 +528,34 @@ fn relay_message(app: &AppHandle, shared: &Shared, source: &str, mut payload: Va
 #[tauri::command]
 fn ingest(app: AppHandle, window: tauri::Window, state: St<'_>, source: String, payload: Value) -> Result<(), String> {
     require_source(&window, &source)?;
-    {
+    let had_notice = {
         let mut status = state.status.lock().unwrap();
         let st = status.entry(source.clone()).or_default();
         st.messages += 1;
         st.last_message_at = now_ms();
-    }
+        st.notice.take().is_some()
+    };
     relay_message(&app, &state, &source, payload);
+    if had_notice {
+        emit_sources(&app, &state);
+    }
+    Ok(())
+}
+
+/// The chat site is showing something instead of chat (`notice`), or chat is back (`None`).
+#[tauri::command]
+fn source_notice(app: AppHandle, window: tauri::Window, state: St<'_>, source: String, notice: Option<String>) -> Result<(), String> {
+    require_source(&window, &source)?;
+    let notice = notice.map(|n| n.chars().take(200).collect::<String>()).filter(|n| !n.trim().is_empty());
+    {
+        let mut status = state.status.lock().unwrap();
+        let st = status.entry(source).or_default();
+        if st.notice == notice {
+            return Ok(());
+        }
+        st.notice = notice;
+    }
+    emit_sources(&app, &state);
     Ok(())
 }
 
@@ -566,6 +599,135 @@ fn source_ready(
     Ok(())
 }
 
+// ---------- uninstall ----------
+
+/// How this copy was installed, which decides how it is removed, and what to remove or run:
+/// "installed" (Windows installer: its uninstall.exe), "portable" (Windows: the exe itself),
+/// "mac" (the RealLine.app bundle, if it can be deleted) or "other".
+fn install_kind() -> (&'static str, Option<PathBuf>) {
+    let Ok(exe) = std::env::current_exe() else { return ("other", None) };
+    if cfg!(windows) {
+        let uninstaller = exe.with_file_name("uninstall.exe");
+        return if uninstaller.is_file() { ("installed", Some(uninstaller)) } else { ("portable", Some(exe)) };
+    }
+    if cfg!(target_os = "macos") {
+        // …/RealLine.app/Contents/MacOS/realline. An app run from the disk image or from a
+        // quarantine copy can't be deleted from here; the person drags it to the Trash instead.
+        let bundle = exe
+            .ancestors()
+            .nth(3)
+            .filter(|p| p.extension().is_some_and(|e| e == "app"))
+            .filter(|p| {
+                let s = p.to_string_lossy();
+                !s.starts_with("/Volumes/") && !s.contains("/AppTranslocation/")
+            })
+            .map(Path::to_path_buf);
+        return ("mac", bundle);
+    }
+    ("other", None)
+}
+
+/// Every folder and file where RealLine keeps settings, sources and the chat sites' sign-ins.
+fn data_paths(app: &AppHandle) -> Vec<PathBuf> {
+    let id = app.config().identifier.clone();
+    let p = app.path();
+    let mut v: Vec<PathBuf> =
+        [p.app_config_dir(), p.app_data_dir(), p.app_local_data_dir(), p.app_cache_dir(), p.app_log_dir()]
+            .into_iter()
+            .flatten()
+            .collect();
+    if cfg!(target_os = "macos") {
+        if let Ok(home) = p.home_dir() {
+            let lib = home.join("Library");
+            v.push(lib.join("WebKit").join(&id));
+            v.push(lib.join("HTTPStorages").join(&id));
+            v.push(lib.join("HTTPStorages").join(format!("{id}.binarycookies")));
+            v.push(lib.join("Saved Application State").join(format!("{id}.savedState")));
+            v.push(lib.join("Preferences").join(format!("{id}.plist")));
+        }
+    }
+    // Never touch anything that isn't named after the app.
+    v.retain(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(id.as_str())));
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// Deletes `remove` and then opens `then_open`, once RealLine has quit and let go of its files.
+#[cfg(windows)]
+fn run_after_exit(remove: &[PathBuf], then_open: Option<&Path>) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let q = |p: &Path| format!("\"{}\"", p.to_string_lossy().replace('%', "%%"));
+    let mut s = String::from("@echo off\r\nchcp 65001 >nul\r\nset n=0\r\n:again\r\nping -n 2 127.0.0.1 >nul\r\n");
+    for p in remove {
+        let cmd = if p.is_dir() { "rmdir /s /q" } else { "del /f /q" };
+        s += &format!("if exist {0} {cmd} {0}\r\n", q(p));
+    }
+    // The chat windows' browser processes can hold files for a moment after RealLine quits.
+    s += "set /a n+=1\r\nif %n% geq 15 goto done\r\n";
+    for p in remove {
+        s += &format!("if exist {} goto again\r\n", q(p));
+    }
+    s += ":done\r\n";
+    if let Some(p) = then_open {
+        s += &format!("start \"\" {}\r\n", q(p));
+    }
+    s += "(goto) 2>nul & del \"%~f0\"\r\n";
+    let script = std::env::temp_dir().join(format!("realline-uninstall-{}.cmd", std::process::id()));
+    std::fs::write(&script, s).map_err(|e| format!("Couldn't start uninstalling: {e}"))?;
+    std::process::Command::new("cmd")
+        .arg("/c")
+        .arg(&script)
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map_err(|e| format!("Couldn't start uninstalling: {e}"))?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn run_after_exit(remove: &[PathBuf], then_open: Option<&Path>) -> Result<(), String> {
+    let _ = then_open;
+    std::process::Command::new("/bin/sh")
+        .arg("-c")
+        .arg("sleep 2; rm -rf \"$@\"")
+        .arg("sh")
+        .args(remove)
+        .spawn()
+        .map_err(|e| format!("Couldn't start uninstalling: {e}"))?;
+    Ok(())
+}
+
+#[tauri::command]
+fn uninstall_info(window: tauri::Window) -> Result<Value, String> {
+    require_main(&window)?;
+    let (kind, path) = install_kind();
+    Ok(json!({ "kind": kind, "path": path.map(|p| p.to_string_lossy().into_owned()) }))
+}
+
+/// Removes RealLine from this computer and quits. With the Windows installer this opens its
+/// uninstaller, which has its own "Delete the application data" choice.
+#[tauri::command]
+fn uninstall_app(app: AppHandle, window: tauri::Window, delete_data: bool) -> Result<(), String> {
+    require_main(&window)?;
+    let (kind, path) = install_kind();
+    let mut remove = if delete_data && kind != "installed" { data_paths(&app) } else { Vec::new() };
+    match (kind, path) {
+        ("installed", Some(uninstaller)) => run_after_exit(&[], Some(&uninstaller))?,
+        ("portable", Some(exe)) => {
+            remove.push(exe);
+            run_after_exit(&remove, None)?
+        }
+        ("mac", bundle) => {
+            remove.extend(bundle);
+            run_after_exit(&remove, None)?
+        }
+        _ => return Err("RealLine can't uninstall itself on this computer.".into()),
+    }
+    app.exit(0);
+    Ok(())
+}
+
 // ---------- overlay server (for OBS browser sources) ----------
 
 async fn overlay_page() -> Response {
@@ -580,7 +742,11 @@ async fn relay_page(AxState(shared): AxState<Arc<Shared>>) -> Response {
     ([(header::CACHE_CONTROL, "no-store")], Html(RELAY_HTML.replace("__SESSION__", &session))).into_response()
 }
 
-async fn remote_count(AxState(shared): AxState<Arc<Shared>>, body: String) -> StatusCode {
+async fn remote_count(AxState(shared): AxState<Arc<Shared>>, headers: axum::http::HeaderMap, body: String) -> StatusCode {
+    // Only the relay page sends this header; a web page elsewhere can't without asking first.
+    if !headers.contains_key("x-realline") {
+        return StatusCode::FORBIDDEN;
+    }
     let Ok(n) = body.trim().parse::<usize>() else { return StatusCode::BAD_REQUEST };
     shared.remote_clients.store(n.min(1000), Ordering::Relaxed);
     shared.obs_changed();
@@ -644,6 +810,21 @@ async fn overlay_events(
     Sse::new(tracked).keep_alive(KeepAlive::default())
 }
 
+/// Answers only requests addressed to this computer, so a web page can't reach the overlay
+/// server by pointing its own domain name at 127.0.0.1.
+async fn local_only(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let host = req.headers().get(header::HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
+    let name = match host.rsplit_once(':') {
+        Some((name, port)) if port.bytes().all(|b| b.is_ascii_digit()) => name,
+        _ => host,
+    };
+    if matches!(name, "127.0.0.1" | "localhost" | "[::1]") {
+        next.run(req).await
+    } else {
+        StatusCode::FORBIDDEN.into_response()
+    }
+}
+
 fn bind_overlay_port() -> Option<(std::net::TcpListener, u16)> {
     (FIRST_PORT..FIRST_PORT + 20).find_map(|p| std::net::TcpListener::bind(("127.0.0.1", p)).ok().map(|l| (l, p)))
 }
@@ -662,6 +843,7 @@ fn start_overlay_server(shared: Arc<Shared>, listener: std::net::TcpListener) {
             .route("/icons/{name}", get(overlay_icon))
             .route("/relay", get(relay_page))
             .route("/remote", post(remote_count))
+            .layer(axum::middleware::from_fn(local_only))
             .with_state(shared);
         let _ = axum::serve(listener, router).await;
     });
@@ -671,6 +853,15 @@ fn start_overlay_server(shared: Arc<Shared>, listener: std::net::TcpListener) {
 
 fn main() {
     tauri::Builder::default()
+        // Opening RealLine again brings back the window that's already open, instead of
+        // starting a second copy that would overwrite the first one's settings.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(main) = app.get_webview_window("main") {
+                let _ = main.unminimize();
+                let _ = main.show();
+                let _ = main.set_focus();
+            }
+        }))
         .setup(|app| {
             let config_path = app.path().app_config_dir()?.join("realline.json");
             let saved: Saved = std::fs::read_to_string(&config_path)
@@ -749,9 +940,12 @@ fn main() {
             clear_overlay,
             new_overlay_link,
             set_online_base,
+            uninstall_info,
+            uninstall_app,
             ingest,
             capture_settings,
-            source_ready
+            source_ready,
+            source_notice
         ])
         .run(tauri::generate_context!())
         .expect("error while running RealLine");

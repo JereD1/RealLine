@@ -16,6 +16,8 @@
 		if (!mock) return T.core.invoke(cmd, args || {});
 		args = args || {};
 		switch (cmd) {
+			case "uninstall_info": return Promise.resolve({ kind: "portable", path: "C:\\Users\\you\\Downloads\\RealLine.exe" });
+			case "uninstall_app": return Promise.resolve();
 			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "dev", obsClients: 0 }, mockLinks()));
 			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
 			case "set_online_base":
@@ -238,6 +240,53 @@
 			}).catch(toastErr);
 		});
 	});
+	// ---------------- uninstall ----------------
+	var uninstall = null;
+	invoke("uninstall_info").then(function (u) { uninstall = u; }).catch(function () {});
+	$("app-more").addEventListener("click", function () {
+		var items = [];
+		if (uninstall && uninstall.kind !== "other") items.push({ label: "Uninstall RealLine…", icon: "trash", danger: true, run: openUninstall });
+		if (!items.length) items.push({ label: "Version " + (info.version || ""), run: function () {} });
+		openMenu($("app-more"), items);
+	});
+	function openUninstall() {
+		var u = uninstall, where = u.path ? " (" + u.path + ")" : "";
+		var body, note = "", ok = "Uninstall", askData = true;
+		if (u.kind === "installed") {
+			body = "RealLine will close and the Windows uninstaller will open. Follow its steps to finish.";
+			note = "To also delete your sources, overlay style and chat sign-ins, tick \u201cDelete the application data\u201d in the uninstaller.";
+			ok = "Open uninstaller"; askData = false;
+		} else if (u.kind === "portable") {
+			body = "RealLine will close and delete itself" + where + " from this computer.";
+		} else if (u.path) {
+			body = "RealLine will close and delete itself" + where + " from this Mac.";
+		} else {
+			body = "RealLine will close. Then drag RealLine from your Applications folder to the Trash.";
+		}
+		$("uninstall-body").textContent = body;
+		$("uninstall-note").textContent = note;
+		$("uninstall-note").hidden = !note;
+		$("uninstall-data-row").hidden = !askData;
+		$("uninstall-data").checked = true;
+		$("uninstall-error").textContent = "";
+		$("uninstall-ok").textContent = ok;
+		$("uninstall-ok").disabled = false;
+		$("uninstall-dialog").showModal();
+		$("uninstall-cancel").focus();
+	}
+	$("uninstall-cancel").onclick = function () { $("uninstall-dialog").close(); };
+	$("uninstall-form").addEventListener("submit", function (e) {
+		e.preventDefault();
+		$("uninstall-ok").disabled = true;
+		invoke("uninstall_app", { deleteData: uninstall.kind !== "installed" && $("uninstall-data").checked }).then(function () {
+			$("uninstall-dialog").close();
+			if (!T) toast("Demo: RealLine would close and uninstall now");
+		}).catch(function (err) {
+			$("uninstall-error").textContent = String(err && err.message || err);
+			$("uninstall-ok").disabled = false;
+		});
+	});
+
 	function openObsHelp() { $("obs-dialog").showModal(); $("obs-dialog-copy").focus(); }
 	$("obs-how").addEventListener("click", openObsHelp);
 
@@ -387,12 +436,29 @@
 	// One status for each chat, in words and with an icon, never by color alone.
 	function chatStatus(s) {
 		var st = s.status || {};
+		if (st.lastError || st.notice || st.capturing != null || st.messages > 0) delete connectingSince[s.id];
 		if (st.lastError) return { cls: "error", card: "problem", html: icon("alert") + "<span>Couldn't read this chat. Try <strong>Reload</strong>.</span>", title: st.lastError };
+		if (st.notice) return noticeStatus(s, st.notice);
 		if (st.capturing === false) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Can't see the chat yet. Open the window to sign in or check the page.</span>", needsWindow: true };
 		if (st.messages > 0) return { cls: "ok", html: '<span class="pulse"></span><span>Listening</span><span class="muted">· ' + st.messages + " message" + (st.messages === 1 ? "" : "s") + "</span>" };
 		if (st.capturing) return { cls: "ok", html: '<span class="pulse"></span><span>Listening</span><span class="muted">· no messages yet</span>' };
+		var since = connectingSince[s.id] || (connectingSince[s.id] = Date.now());
+		if (Date.now() - since > 20000) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Still connecting. Open the window: the site may want you to log in, or the stream isn't live.</span>", needsWindow: true };
 		return { cls: "wait", html: '<span class="pulse"></span><span>Connecting to chat…</span>' };
 	}
+	// What the chat site shows instead of chat, as its capture script reports it, in plain words.
+	function noticeStatus(s, notice) {
+		var p = platformById(s.platform), site = p ? p.name : "The site";
+		var warn = function (text) { return { cls: "warn", card: "attention", html: icon("alert") + "<span>" + text + "</span>", title: notice, needsWindow: true }; };
+		if (/has ended|not live/i.test(notice)) return { cls: "wait", html: "<span>Not live right now</span><span class=\"muted\">· Use <strong>Reload</strong> once the stream starts</span>", title: notice };
+		if (/sign in|log in|login/i.test(notice)) return warn(esc(site) + " wants you to log in. Open the window, log in, then hide it.");
+		if (/verif|captcha|security check/i.test(notice)) return warn(esc(site) + " wants a security check. Open the window to finish it.");
+		if (/comments.*(turned )?off/i.test(notice)) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Comments are turned off on this live.</span>", title: notice };
+		return warn(esc(notice));
+	}
+	// When each chat started connecting, so one that never connects stops saying "Connecting…".
+	var connectingSince = {};
+	setInterval(function () { if (Object.keys(connectingSince).length) renderSources(sources); }, 5000);
 	var sources = [], cards = {};
 	function sourceById(id) { return sources.filter(function (x) { return x.id === id; })[0]; }
 	function buildCard(id) {
@@ -410,7 +476,7 @@
 		more.addEventListener("click", function () {
 			var s = sourceById(id); if (!s) return;
 			openMenu(more, [
-				{ label: "Reload source", icon: "refresh", run: function () { invoke("reload_source", { id: id }).then(function () { toast("Reloading " + s.label + "…"); }, toastErr); } },
+				{ label: "Reload source", icon: "refresh", run: function () { delete connectingSince[id]; invoke("reload_source", { id: id }).then(function () { toast("Reloading " + s.label + "…"); }, toastErr); } },
 				{ label: "Copy chat page link", icon: "copy", run: function () { copyText(s.url, "Chat page link copied"); } },
 				"-",
 				{ label: "Remove source", icon: "trash", danger: true, run: function () {

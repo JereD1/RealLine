@@ -22,9 +22,12 @@ fn main() {
             "clear_overlay",
             "new_overlay_link",
             "set_online_base",
+            "uninstall_info",
+            "uninstall_app",
             "ingest",
             "capture_settings",
             "source_ready",
+            "source_notice",
         ]),
     ))
     .expect("failed to run tauri-build");

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-uninstall-info"
+description = "Enables the uninstall_info command without any pre-configured scope."
+commands.allow = ["uninstall_info"]
+
+[[permission]]
+identifier = "deny-uninstall-info"
+description = "Denies the uninstall_info command without any pre-configured scope."
+commands.deny = ["uninstall_info"]

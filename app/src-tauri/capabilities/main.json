@@ -17,6 +17,8 @@
     "allow-send-test-message",
     "allow-clear-overlay",
     "allow-new-overlay-link",
-    "allow-set-online-base"
+    "allow-set-online-base",
+    "allow-uninstall-info",
+    "allow-uninstall-app"
   ]
 }

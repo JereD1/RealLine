@@ -4,13 +4,19 @@
 
 **v{{VERSION}}**
 
-- **Your overlay link works anywhere.** **Copy link** now gives
-  `https://realline.netlify.app/?session=…`, which works in OBS on any computer and in other streaming
-  apps that show web pages. Chat goes from RealLine to the page peer-to-peer; no account needed.
-- **Windows installer.** Install RealLine with a Start menu shortcut, or keep using the portable exe.
-- **Separate Mac downloads** for Apple Silicon (M1 and newer) and Intel Macs.
-- **Make a new link** (in the OBS help) replaces your link if it was shared by mistake.
-- No internet? `http://127.0.0.1:8789/overlay` still works in OBS on the same computer.
+- **Uninstall from inside the app.** Click **⋯** (top right) → **Uninstall RealLine…**. It works for
+  the installer, the portable exe and the Mac app, and can also delete your sources, overlay style and
+  chat sign-ins. The installer also adds **Uninstall RealLine** to the Start menu.
+- **Reload source works again.** It used to keep loading forever.
+- **TikTok tells you what's wrong.** If TikTok wants you to log in, shows a security check, has comments
+  turned off or the LIVE has ended, the source says so in plain words instead of "Listening" with no
+  messages. For a log-in, click **Open window**, log in, then hide the window.
+- **A chat that can't connect says so.** After 20 seconds it asks you to open its window instead of
+  showing "Connecting…" forever.
+- **Opening RealLine twice brings back the open window** instead of starting a second copy, which could
+  mix up your sources and overlay link.
+- Your overlay link works anywhere: **Copy link** gives `https://realline.netlify.app/?session=…`.
+  No internet? `http://127.0.0.1:8789/overlay` still works in OBS on the same computer.
 
 ![1. Add your chat · 2. Style your overlay · 3. Copy link to OBS](https://raw.githubusercontent.com/{{REPO}}/{{TAG}}/docs/how-to.png)
 
@@ -30,6 +36,15 @@ Windows 10/11 and macOS 11 or newer. Not sure which Mac you have? Apple menu →
 
 **Windows SmartScreen** may say it "protected your PC" because the app isn't code-signed yet. Click
 **More info → Run anyway**.
+
+**Chat says to log in or sign up?** That's the chat site, not RealLine. Click **Show window** on that
+source, log in there (TikTok, Instagram, Facebook, X and Discord may ask), then **Hide window**. RealLine
+remembers the sign-in.
+
+**Uninstalling:** in RealLine click **⋯** → **Uninstall RealLine…**. With the installer you can also use
+**Start → Uninstall RealLine** or **Settings → Apps → Installed apps → RealLine → Uninstall**, and tick
+**Delete the application data** to remove your settings and sign-ins too. On a Mac you can also drag
+RealLine from Applications to the Trash.
 
 <details>
 <summary><b>Everything RealLine does</b></summary>

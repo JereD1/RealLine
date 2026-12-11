@@ -11,11 +11,14 @@ bundled browser: on Windows the whole app is one ~7.7 MB `.exe` with no installe
 
 ## Run it
 
-**Windows 10/11:** double-click **`RealLine.exe`**. That's it. You can copy it anywhere
+Downloads are on the [Releases](https://github.com/JereD1/RealLine/releases/latest) page.
+
+**Windows 10/11:** run `realline-setup-X.Y.Z.exe` to install RealLine with a Start menu
+shortcut, or double-click the portable `realline-portable.exe`, which you can copy anywhere
 (USB stick, another PC).
 
-**macOS 11 or later** (Apple Silicon and Intel): open `RealLine-macOS.dmg` and drag
-RealLine to Applications, or unzip `RealLine-macOS.zip` and run `RealLine.app` from
+**macOS 11 or later:** pick `arm64` for Apple Silicon or `x64` for Intel. Open the `.dmg`
+and drag RealLine to Applications, or unzip the `.zip` and run `RealLine.app` from
 anywhere. The Mac build isn't notarized by Apple, so macOS blocks the first launch:
 try to open it once, then go to **System Settings → Privacy & Security** and click
 **Open Anyway**.
@@ -28,6 +31,18 @@ Older versions pause hidden windows after about 5 minutes, so leave those window
 |---|---|---|
 | Settings | `%APPDATA%\app.realline.desktop\realline.json` | `~/Library/Application Support/app.realline.desktop/realline.json` |
 | Chat site sign-ins | `%LOCALAPPDATA%\app.realline.desktop` | `~/Library/WebKit/app.realline.desktop` |
+
+### Uninstall
+
+In RealLine click **⋯** (top right) → **Uninstall RealLine…**:
+
+- **Installer:** opens Windows' uninstaller (also in **Start → Uninstall RealLine** and
+  **Settings → Apps**). Tick **Delete the application data** there to remove settings and sign-ins.
+- **Portable exe:** deletes `RealLine.exe` and, if ticked, the settings and sign-in folders above.
+- **Mac:** deletes `RealLine.app` and, if ticked, its folders in `~/Library`. If RealLine runs from
+  the disk image, drag it from Applications to the Trash afterwards.
+
+The installer's extra Start menu entry comes from `app/src-tauri/windows/installer-hooks.nsh`.
 
 ## Use it
 
