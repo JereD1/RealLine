@@ -4,6 +4,10 @@
 
 **v{{VERSION}}**
 
+- **Fixed: the top bar sometimes showed `http://127.0.0.1:8789/overlay`** instead of your online link.
+  On some PCs RealLine's window opened before the app had finished starting, so **Copy link** copied
+  that local link and the overlay editor showed default settings. The window now waits for the app,
+  and the editor never saves over your style before it has loaded.
 - **Uninstall from inside the app.** Click **⋯** (top right) → **Uninstall RealLine…**. It works for
   the installer, the portable exe and the Mac app, and can also delete your sources, overlay style and
   chat sign-ins. The installer also adds **Uninstall RealLine** to the Start menu.

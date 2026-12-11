@@ -896,6 +896,13 @@ fn main() {
             }
             let sources = shared.saved.lock().unwrap().sources.clone();
             app.manage(shared);
+            // The main window is opened here ("create": false in tauri.conf.json), after the
+            // app's state exists. Tauri opens config windows before this setup runs, and a
+            // window that loaded quickly failed its first calls, leaving the 127.0.0.1
+            // placeholder link and default overlay settings on screen.
+            if let Some(main) = app.config().app.windows.iter().find(|w| w.label == "main") {
+                WebviewWindowBuilder::from_config(app.handle(), main)?.build()?;
+            }
             for src in &sources {
                 if let Err(e) = open_source_window(app.handle(), src) {
                     eprintln!("could not reopen source {}: {e}", src.id);

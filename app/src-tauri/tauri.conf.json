@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "RealLine",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "identifier": "app.realline.desktop",
   "build": {
     "frontendDist": "../ui"
@@ -11,6 +11,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "RealLine",
         "width": 1280,
         "height": 820,

@@ -658,7 +658,10 @@
 	function postPreview(packet) {
 		try { preview.contentWindow.postMessage({ realline: packet }, "*"); } catch (e) {}
 	}
+	// Set once the saved overlay settings have loaded; saving before that would replace them.
+	var configLoaded = false;
 	function saveConfig() {
+		if (!configLoaded) return;
 		clearTimeout(saveTimer);
 		saveTimer = setTimeout(function () {
 			var out = {}; for (var k in cfg) out[k] = cfg[k];
@@ -1012,7 +1015,14 @@
 	buildFields();
 	setMode(mode);
 	updateUndo();
-	invoke("app_info").then(function (i) {
+	// Asks again for a few seconds if the app isn't ready yet, instead of leaving placeholders.
+	function appInfo(tries) {
+		return invoke("app_info").catch(function (err) {
+			if (tries <= 0) throw err;
+			return new Promise(function (r) { setTimeout(r, 500); }).then(function () { return appInfo(tries - 1); });
+		});
+	}
+	appInfo(20).then(function (i) {
 		info = i;
 		showLinks(i);
 		setObs(i.obsClients);
@@ -1026,9 +1036,9 @@
 		var upgrade = (saved._v || 1) < 2;
 		delete saved._v;
 		cfg = S.withDefaults(saved);
+		configLoaded = true;
 		if (upgrade) { cfg.showEvents = true; saveConfig(); }
 		syncFields();
 		renderLooks();
-	}).catch(toastErr);
-	refreshSources();
+	}).catch(toastErr).then(refreshSources);
 })();
