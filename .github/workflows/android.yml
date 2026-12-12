@@ -47,7 +47,13 @@ jobs:
       - name: Create the Android project
         working-directory: app/src-tauri
         run: |
-          npx --yes @tauri-apps/cli@^2 android init --ci
+          # Gradle starts the Rust build with "npm run tauri", so the Tauri CLI has to be an
+          # npm package here (the desktop release workflow doesn't need this file).
+          cat > package.json <<'JSON'
+          {"private": true, "scripts": {"tauri": "tauri"}, "devDependencies": {"@tauri-apps/cli": "^2"}}
+          JSON
+          npm install --no-audit --no-fund
+          npm run tauri -- android init --ci
           # The app shows icons and the overlay preview from its own server on http://127.0.0.1,
           # which Android blocks in release builds unless plain http is allowed.
           python3 - <<'PY'
@@ -69,13 +75,13 @@ jobs:
         working-directory: app/src-tauri
         run: |
           set -o pipefail
-          if ! npx --yes @tauri-apps/cli@^2 android build --apk --target aarch64 2>&1 | tee "$RUNNER_TEMP/build.log"; then
+          if ! npm run tauri -- android build --apk --target aarch64 2>&1 | tee "$RUNNER_TEMP/build.log"; then
             python3 - "$RUNNER_TEMP/build.log" <<'PY'
           import re, sys
           text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", open(sys.argv[1], errors="replace").read())
           lines = text.splitlines()
           enc = lambda t: t.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-          hits = [i for i, l in enumerate(lines) if re.search(r"error|failed|exception|what went wrong|caused by", l, re.I) and not l.lstrip().lower().startswith("warning")]
+          hits = [i for i, l in enumerate(lines) if re.search(r"\berror\b|failed|exception|what went wrong|caused by", l, re.I) and not re.match(r"\s*(warning|compiling|downloaded)", l, re.I)]
           for n, i in enumerate(hits[:8]):
               print("::error title=Build error %d::%s" % (n + 1, enc("\n".join(lines[max(0, i - 3):i + 12]))))
           print("::error title=Last lines of the build::%s" % enc("\n".join(lines[-45:])))
