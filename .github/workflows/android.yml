@@ -63,9 +63,26 @@ jobs:
           PY
           grep -rn "usesCleartextTraffic" gen/android/app/src/main/AndroidManifest.xml || true
 
+      # On failure, the end of the log goes to the run's summary page, which anyone can read
+      # (the full log needs a GitHub sign-in).
       - name: Build
         working-directory: app/src-tauri
-        run: npx --yes @tauri-apps/cli@^2 android build --apk --target aarch64
+        run: |
+          set -o pipefail
+          if ! npx --yes @tauri-apps/cli@^2 android build --apk --target aarch64 2>&1 | tee "$RUNNER_TEMP/build.log"; then
+            {
+              echo "## Android build failed"
+              echo "### Errors"
+              echo '```'
+              sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/build.log" | grep -iE "error|failed|exception|what went wrong|caused by" | grep -v "^warning" | head -60
+              echo '```'
+              echo "### Last lines"
+              echo '```'
+              sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/build.log" | tail -80
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
       - name: Test signing key
         uses: actions/cache@v4
