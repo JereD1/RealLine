@@ -47,6 +47,7 @@ jobs:
       - name: Create the Android project
         working-directory: app/src-tauri
         run: |
+          trap 'echo "::error title=Create the Android project failed::line $LINENO: $BASH_COMMAND"' ERR
           # Gradle starts the Rust build with "npm run tauri", so the Tauri CLI has to be an
           # npm package here (the desktop release workflow doesn't need this file).
           cat > package.json <<'JSON'
@@ -78,7 +79,8 @@ jobs:
           grep -n "androidx.webkit" gen/android/app/build.gradle.kts
 
           # App icon: the RT logo, on its own dark background where Android crops icons.
-          npm run tauri -- icon icons/icon.png --ic-background-color "#05050d"
+          # (--ios-color also sets the Android icon background.)
+          npm run tauri -- icon icons/icon.png --ios-color "#05050d"
           git -C .. checkout -- src-tauri/icons
           ls gen/android/app/src/main/res/mipmap-xxxhdpi/
 
