@@ -37,21 +37,34 @@ jobs:
         with:
           workspaces: app/src-tauri
 
+      # The runner comes with the Android SDK and NDK; Tauri finds the NDK through NDK_HOME.
+      - name: Point Tauri at the Android NDK
+        run: |
+          echo "Android SDK: $ANDROID_HOME"
+          echo "Android NDK: $ANDROID_NDK_LATEST_HOME"
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+
       - name: Create the Android project
         working-directory: app/src-tauri
-        env:
-          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
           npx --yes @tauri-apps/cli@^2 android init --ci
           # The app shows icons and the overlay preview from its own server on http://127.0.0.1,
           # which Android blocks in release builds unless plain http is allowed.
-          sed -i 's/manifestPlaceholders\["usesCleartextTraffic"\] = "false"/manifestPlaceholders["usesCleartextTraffic"] = "true"/' gen/android/app/build.gradle.kts
-          grep -n usesCleartextTraffic gen/android/app/build.gradle.kts
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path("gen/android/app/build.gradle.kts")
+          s = p.read_text()
+          s2 = re.sub(r'(manifestPlaceholders\["usesCleartextTraffic"\]\s*=\s*)"false"', r'\1"true"', s)
+          p.write_text(s2)
+          print("usesCleartextTraffic lines:")
+          for line in s2.splitlines():
+              if "usesCleartextTraffic" in line:
+                  print("  " + line.strip())
+          PY
+          grep -rn "usesCleartextTraffic" gen/android/app/src/main/AndroidManifest.xml || true
 
       - name: Build
         working-directory: app/src-tauri
-        env:
-          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: npx --yes @tauri-apps/cli@^2 android build --apk --target aarch64
 
       - name: Test signing key
