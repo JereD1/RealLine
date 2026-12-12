@@ -18,7 +18,7 @@
 		switch (cmd) {
 			case "uninstall_info": return Promise.resolve({ kind: "portable", path: "C:\\Users\\you\\Downloads\\RealLine.exe" });
 			case "uninstall_app": return Promise.resolve();
-			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "dev", obsClients: 0 }, mockLinks()));
+			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "dev", obsClients: 0, platform: /platform=android/.test(location.search) ? "android" : "desktop" }, mockLinks()));
 			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
 			case "set_online_base":
 				if (args.url && !/^https:\/\//.test(args.url)) return Promise.reject("The address must start with https:// so OBS and browsers can load it.");
@@ -85,14 +85,17 @@
 
 	// ---------------- navigation ----------------
 	var page = "sources";
+	// "chat" (a tab on phones) is the Sources page showing only its live chat column.
 	function go(name) {
-		page = name;
+		var pageName = name === "chat" ? "sources" : name;
+		page = pageName;
+		document.body.classList.toggle("view-chat", name === "chat");
 		document.querySelectorAll(".tab").forEach(function (b) {
 			if (b.dataset.page === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
 		});
-		document.querySelectorAll(".page").forEach(function (p) { p.classList.toggle("active", p.id === "page-" + name); });
-		if (name === "editor") editorShown();
-		var h = document.querySelector("#page-" + name + " h1");
+		document.querySelectorAll(".page").forEach(function (p) { p.classList.toggle("active", p.id === "page-" + pageName); });
+		if (pageName === "editor") editorShown();
+		var h = name === "chat" ? $("feed-title") : document.querySelector("#page-" + pageName + " h1");
 		if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 	}
 	document.querySelectorAll(".tab").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.page); }); });
@@ -417,7 +420,7 @@
 			.then(function () { return invoke("add_source", { platform: p.id, label: label, url: url }); })
 			.then(function () {
 				$("add-dialog").close();
-				toast(label + " added. Connecting to chat…");
+				toast(label + (info.platform === "android" ? " added." : " added. Connecting to chat…"));
 				refreshSources();
 			})
 			.catch(function (err) { setAddError(String(err && err.message || err)); $("add-ok").disabled = false; $("add-ok").textContent = "Add source"; });
@@ -436,6 +439,7 @@
 	// One status for each chat, in words and with an icon, never by color alone.
 	function chatStatus(s) {
 		var st = s.status || {};
+		if (info.platform === "android") return { cls: "wait", html: "<span>Reading chat on Android comes in the next test build</span>" };
 		if (st.lastError || st.notice || st.capturing != null || st.messages > 0) delete connectingSince[s.id];
 		if (st.lastError) return { cls: "error", card: "problem", html: icon("alert") + "<span>Couldn't read this chat. Try <strong>Reload</strong>.</span>", title: st.lastError };
 		if (st.notice) return noticeStatus(s, st.notice);
@@ -1024,6 +1028,7 @@
 	}
 	appInfo(20).then(function (i) {
 		info = i;
+		document.body.classList.toggle("android", i.platform === "android");
 		showLinks(i);
 		setObs(i.obsClients);
 		document.querySelectorAll("img[data-icon]").forEach(function (img) { img.src = iconUrl(img.dataset.icon); });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>RealLine</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;700&family=Lexend:wght@600&family=Nunito:wght@700&family=Poppins:wght@500;700&family=Press+Start+2P&family=Rubik:wght@500;700&family=VT323&display=swap">
 </head>
@@ -42,7 +42,8 @@
 	<div class="brand"><img src="logo.png" alt=""><span>RealLine</span></div>
 	<nav class="tabs" aria-label="Main">
 		<button class="tab" data-page="sources" aria-current="page">Sources<span class="count" id="source-count" hidden></span></button>
-		<button class="tab" data-page="editor">Chat Overlay Editor</button>
+		<button class="tab" data-page="editor"><span class="wide-only">Chat Overlay Editor</span><span class="phone-only">Overlay</span></button>
+		<button class="tab phone-only" data-page="chat">Live chat</button>
 	</nav>
 	<div class="spacer"></div>
 	<div class="obs">
@@ -59,6 +60,7 @@
 	<section id="page-sources" class="page active" aria-labelledby="sources-title">
 		<h1 id="sources-title" class="vh">Sources</h1>
 		<div class="sources-main">
+			<p class="banner android-only" id="android-note">Android test build: you can add sources and style your overlay. Reading chat on Android comes in the next test build.</p>
 			<section aria-labelledby="add-h">
 				<h2 id="add-h">Add a source</h2>
 				<p class="sub">Pick where you stream. RealLine opens its chat in a small window and reads new messages from it.</p>

@@ -5,12 +5,16 @@ edition = "2021"
 description = "Lightweight chat capture and overlay app built on Social Stream's capture scripts"
 license = "GPL-3.0-only"
 
+# The app is a library so the Android build can load it; src/main.rs runs it on desktop.
+[lib]
+name = "realline_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 include_dir = "0.7"
@@ -18,6 +22,10 @@ axum = { version = "0.8", default-features = false, features = ["http1", "tokio"
 tokio = { version = "1", features = ["net", "sync", "rt-multi-thread", "macros"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
 futures-util = { version = "0.3", default-features = false }
+
+# Desktop only: keeps one copy of RealLine running.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
 
 # Used only to mute source windows on Windows; both are already part of Tauri's build there.
 [target.'cfg(windows)'.dependencies]
