@@ -69,6 +69,19 @@ jobs:
           PY
           grep -rn "usesCleartextTraffic" gen/android/app/src/main/AndroidManifest.xml || true
 
+          # RealLine's Android code (chat pages, online-link relay) goes next to MainActivity,
+          # and its shrinker rules next to the app's build file.
+          ACTIVITY=$(find gen/android/app/src/main -name MainActivity.kt | head -1)
+          echo "MainActivity: $ACTIVITY"
+          cp android/CapturePlugin.kt "$(dirname "$ACTIVITY")/"
+          cp android/realline-rules.pro gen/android/app/
+          grep -n "androidx.webkit" gen/android/app/build.gradle.kts
+
+          # App icon: the RT logo, on its own dark background where Android crops icons.
+          npm run tauri -- icon icons/icon.png --ic-background-color "#05050d"
+          git -C .. checkout -- src-tauri/icons
+          ls gen/android/app/src/main/res/mipmap-xxxhdpi/
+
       # On failure, the errors become annotations on the run page, which anyone can read
       # (the full log needs a GitHub sign-in).
       - name: Build

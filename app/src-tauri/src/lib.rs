@@ -97,6 +97,9 @@ struct Shared {
     /// Online overlay pages connected through the relay window.
     remote_clients: AtomicUsize,
     app: OnceLock<AppHandle>,
+    /// Android: secret that the app's chat pages send with each call to /bridge.
+    #[cfg(target_os = "android")]
+    bridge_token: String,
 }
 
 impl Shared {
@@ -228,10 +231,67 @@ fn build_init_script(source_id: &str, url: &str) -> Result<String, String> {
         .replacen("__ENTRIES__", &format!("[\n{}\n]", parts.join(",\n")), 1))
 }
 
-/// Android can't run chat windows yet; sources are saved and start reading in a later build.
-#[cfg(mobile)]
+/// iOS has no chat windows yet; sources are saved but not read.
+#[cfg(all(mobile, not(target_os = "android")))]
 fn open_source_window(_app: &AppHandle, _src: &Source) -> Result<(), String> {
     Ok(())
+}
+
+/// Android: the chat page runs in a web view behind the app's screen (android/CapturePlugin.kt).
+#[cfg(target_os = "android")]
+fn open_source_window(_app: &AppHandle, src: &Source) -> Result<(), String> {
+    let url: Url = src.url.parse().map_err(|e| format!("Invalid URL: {e}"))?;
+    if url.scheme() != "https" {
+        return Err("Chat URLs must start with https://".into());
+    }
+    let script = format!("{}\n;\n{}", android::BRIDGE, build_init_script(&src.id, &src.url)?);
+    android::call(
+        "open",
+        json!({
+            "id": src.id,
+            "url": src.url,
+            "script": script,
+            "title": format!("{} – {}", src.label, src.platform),
+            "visible": src.visible,
+        }),
+    );
+    Ok(())
+}
+
+/// Android: talks to the app's Kotlin plugin (android/CapturePlugin.kt), which holds the
+/// chat pages and the online-link relay. Calls go in order through one worker thread, since
+/// waiting for the plugin on the app's main thread would block it.
+#[cfg(target_os = "android")]
+mod android {
+    use serde_json::Value;
+    use std::sync::{mpsc, OnceLock};
+
+    pub const BRIDGE: &str = include_str!("android-bridge.js");
+    static NATIVE: OnceLock<mpsc::Sender<(&'static str, Value)>> = OnceLock::new();
+
+    pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+        tauri::plugin::Builder::new("realline-capture")
+            .setup(|_app, api| {
+                let handle = api.register_android_plugin("app.realline.desktop", "CapturePlugin")?;
+                let (tx, rx) = mpsc::channel::<(&'static str, Value)>();
+                std::thread::spawn(move || {
+                    for (cmd, payload) in rx {
+                        if let Err(e) = handle.run_mobile_plugin::<Value>(cmd, payload) {
+                            eprintln!("android {cmd}: {e}");
+                        }
+                    }
+                });
+                let _ = NATIVE.set(tx);
+                Ok(())
+            })
+            .build()
+    }
+
+    pub fn call(cmd: &'static str, payload: Value) {
+        if let Some(tx) = NATIVE.get() {
+            let _ = tx.send((cmd, payload));
+        }
+    }
 }
 
 #[cfg(desktop)]
@@ -360,6 +420,8 @@ fn new_overlay_link(app: AppHandle, window: tauri::Window, state: St<'_>) -> Res
     if let Some(relay) = app.get_webview_window("relay") {
         let _ = relay.eval("location.reload()");
     }
+    #[cfg(target_os = "android")]
+    android::call("relay", json!({ "url": "" }));
     Ok(state.links())
 }
 
@@ -415,7 +477,9 @@ async fn add_source(
 ) -> Result<SourceView, String> {
     require_main(&window)?;
     let id = format!("{:x}", now_ms() * 1000 + (state.next_msg_id.fetch_add(1, Ordering::Relaxed) % 1000));
-    let src = Source { id: id.clone(), platform, label, url, visible: true };
+    // On a phone the chat page would cover the app, so it starts behind it; "Show window"
+    // brings it up for logging in.
+    let src = Source { id: id.clone(), platform, label, url, visible: !cfg!(target_os = "android") };
     open_source_window(&app, &src)?;
     state.saved.lock().unwrap().sources.push(src.clone());
     state.persist();
@@ -429,6 +493,8 @@ fn remove_source(app: AppHandle, window: tauri::Window, state: St<'_>, id: Strin
     if let Some(w) = app.get_webview_window(&format!("src-{id}")) {
         let _ = w.destroy();
     }
+    #[cfg(target_os = "android")]
+    android::call("close", json!({ "id": id }));
     state.saved.lock().unwrap().sources.retain(|s| s.id != id);
     state.status.lock().unwrap().remove(&id);
     state.persist();
@@ -451,11 +517,11 @@ async fn set_source_visible(
         s.visible = visible;
         s.clone()
     };
+    #[cfg(desktop)]
     match app.get_webview_window(&format!("src-{id}")) {
         Some(w) => {
             if visible {
                 let _ = w.show();
-                #[cfg(desktop)]
                 let _ = w.unminimize();
                 let _ = w.set_focus();
             } else {
@@ -464,6 +530,13 @@ async fn set_source_visible(
         }
         None => open_source_window(&app, &src)?,
     }
+    #[cfg(target_os = "android")]
+    {
+        let _ = &src;
+        android::call("show", json!({ "id": id, "visible": visible }));
+    }
+    #[cfg(all(mobile, not(target_os = "android")))]
+    let _ = &src;
     state.persist();
     emit_sources(&app, &state);
     Ok(())
@@ -484,6 +557,9 @@ async fn reload_source(app: AppHandle, window: tauri::Window, state: St<'_>, id:
     state.status.lock().unwrap().remove(&id);
     // Load the chat page again in the same window. Closing it and opening a new one doesn't
     // work: the old window is still there for a moment, so no new one was opened.
+    #[cfg(target_os = "android")]
+    android::call("reload", json!({ "id": id, "url": src.url }));
+    #[cfg(not(target_os = "android"))]
     match app.get_webview_window(&format!("src-{id}")) {
         Some(w) => {
             let url: Url = src.url.parse().map_err(|e| format!("Invalid URL: {e}"))?;
@@ -536,43 +612,37 @@ fn relay_message(app: &AppHandle, shared: &Shared, source: &str, mut payload: Va
     let _ = app.emit_to("main", "chat", payload);
 }
 
-#[tauri::command]
-fn ingest(app: AppHandle, window: tauri::Window, state: St<'_>, source: String, payload: Value) -> Result<(), String> {
-    require_source(&window, &source)?;
+// What chat pages report. On desktop they call these as Tauri commands from their window;
+// on Android they arrive through /bridge (see `bridge`).
+
+fn record_message(app: &AppHandle, shared: &Shared, source: String, payload: Value) {
     let had_notice = {
-        let mut status = state.status.lock().unwrap();
+        let mut status = shared.status.lock().unwrap();
         let st = status.entry(source.clone()).or_default();
         st.messages += 1;
         st.last_message_at = now_ms();
         st.notice.take().is_some()
     };
-    relay_message(&app, &state, &source, payload);
+    relay_message(app, shared, &source, payload);
     if had_notice {
-        emit_sources(&app, &state);
+        emit_sources(app, shared);
     }
-    Ok(())
 }
 
-/// The chat site is showing something instead of chat (`notice`), or chat is back (`None`).
-#[tauri::command]
-fn source_notice(app: AppHandle, window: tauri::Window, state: St<'_>, source: String, notice: Option<String>) -> Result<(), String> {
-    require_source(&window, &source)?;
+fn record_notice(app: &AppHandle, shared: &Shared, source: String, notice: Option<String>) {
     let notice = notice.map(|n| n.chars().take(200).collect::<String>()).filter(|n| !n.trim().is_empty());
     {
-        let mut status = state.status.lock().unwrap();
+        let mut status = shared.status.lock().unwrap();
         let st = status.entry(source).or_default();
         if st.notice == notice {
-            return Ok(());
+            return;
         }
         st.notice = notice;
     }
-    emit_sources(&app, &state);
-    Ok(())
+    emit_sources(app, shared);
 }
 
-#[tauri::command]
-fn capture_settings(window: tauri::Window, state: St<'_>, source: String) -> Result<Value, String> {
-    require_source(&window, &source)?;
+fn settings_for_capture(shared: &Shared) -> Value {
     // Capture everything the chat shows by default. Without `discord` the Discord script
     // reads nothing; the others turn on lines the chat page shows (watch streaks, joins).
     let mut out = json!({
@@ -580,12 +650,44 @@ fn capture_settings(window: tauri::Window, state: St<'_>, source: String) -> Res
         "showtwitchwatchstreaks": true,
         "capturejoinedevent": true,
     });
-    if let (Some(base), Some(saved)) = (out.as_object_mut(), state.saved.lock().unwrap().capture.as_object()) {
+    if let (Some(base), Some(saved)) = (out.as_object_mut(), shared.saved.lock().unwrap().capture.as_object()) {
         for (k, v) in saved {
             base.insert(k.clone(), v.clone());
         }
     }
-    Ok(out)
+    out
+}
+
+fn record_ready(app: &AppHandle, shared: &Shared, source: String, url: String, capturing: bool, error: Option<String>) {
+    {
+        let mut status = shared.status.lock().unwrap();
+        let st = status.entry(source).or_default();
+        st.capturing = Some(capturing);
+        st.current_url = url;
+        st.last_error = error.map(|e| e.chars().take(300).collect());
+    }
+    emit_sources(app, shared);
+}
+
+#[tauri::command]
+fn ingest(app: AppHandle, window: tauri::Window, state: St<'_>, source: String, payload: Value) -> Result<(), String> {
+    require_source(&window, &source)?;
+    record_message(&app, &state, source, payload);
+    Ok(())
+}
+
+/// The chat site is showing something instead of chat (`notice`), or chat is back (`None`).
+#[tauri::command]
+fn source_notice(app: AppHandle, window: tauri::Window, state: St<'_>, source: String, notice: Option<String>) -> Result<(), String> {
+    require_source(&window, &source)?;
+    record_notice(&app, &state, source, notice);
+    Ok(())
+}
+
+#[tauri::command]
+fn capture_settings(window: tauri::Window, state: St<'_>, source: String) -> Result<Value, String> {
+    require_source(&window, &source)?;
+    Ok(settings_for_capture(&state))
 }
 
 #[tauri::command]
@@ -599,15 +701,65 @@ fn source_ready(
     error: Option<String>,
 ) -> Result<(), String> {
     require_source(&window, &source)?;
-    {
-        let mut status = state.status.lock().unwrap();
-        let st = status.entry(source).or_default();
-        st.capturing = Some(capturing);
-        st.current_url = url;
-        st.last_error = error.map(|e| e.chars().take(300).collect());
-    }
-    emit_sources(&app, &state);
+    record_ready(&app, &state, source, url, capturing, error);
     Ok(())
+}
+
+/// Android: calls from chat pages, sent by CapturePlugin.kt with the source it belongs to and
+/// the launch's secret token. Answers {"ok": bool, "value": ...}.
+#[cfg(target_os = "android")]
+async fn bridge(AxState(shared): AxState<Arc<Shared>>, headers: axum::http::HeaderMap, body: String) -> Response {
+    let token = headers.get("x-realline-token").and_then(|h| h.to_str().ok()).unwrap_or("");
+    if token.is_empty() || token != shared.bridge_token {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let Ok(req) = serde_json::from_str::<Value>(&body) else { return StatusCode::BAD_REQUEST.into_response() };
+    let Some(app) = shared.app.get() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
+    let source = req["source"].as_str().unwrap_or("").to_string();
+    let args = &req["args"];
+    let known = shared.saved.lock().unwrap().sources.iter().any(|s| s.id == source);
+    let result: Result<Value, String> = if !known {
+        Err("unknown source".into())
+    } else {
+        match req["cmd"].as_str().unwrap_or("") {
+            "ingest" => {
+                record_message(app, &shared, source, args["payload"].clone());
+                Ok(Value::Null)
+            }
+            "source_notice" => {
+                record_notice(app, &shared, source, args["notice"].as_str().map(String::from));
+                Ok(Value::Null)
+            }
+            "capture_settings" => Ok(settings_for_capture(&shared)),
+            "source_ready" => {
+                record_ready(
+                    app,
+                    &shared,
+                    source,
+                    args["url"].as_str().unwrap_or("").to_string(),
+                    args["capturing"].as_bool().unwrap_or(false),
+                    args["error"].as_str().map(String::from),
+                );
+                Ok(Value::Null)
+            }
+            // The chat page was put away with Done or Back.
+            "set_visible" => {
+                let visible = args["visible"].as_bool().unwrap_or(false);
+                if let Some(s) = shared.saved.lock().unwrap().sources.iter_mut().find(|s| s.id == source) {
+                    s.visible = visible;
+                }
+                shared.persist();
+                emit_sources(app, &shared);
+                Ok(Value::Null)
+            }
+            _ => Err("unknown command".into()),
+        }
+    };
+    let reply = match result {
+        Ok(v) => json!({ "ok": true, "value": v }),
+        Err(e) => json!({ "ok": false, "value": e }),
+    };
+    ([(header::CONTENT_TYPE, "application/json")], reply.to_string()).into_response()
 }
 
 // ---------- uninstall ----------
@@ -853,7 +1005,10 @@ fn start_overlay_server(shared: Arc<Shared>, listener: std::net::TcpListener) {
             .route("/events", get(overlay_events))
             .route("/icons/{name}", get(overlay_icon))
             .route("/relay", get(relay_page))
-            .route("/remote", post(remote_count))
+            .route("/remote", post(remote_count));
+        #[cfg(target_os = "android")]
+        let router = router.route("/bridge", post(bridge));
+        let router = router
             .layer(axum::middleware::from_fn(local_only))
             .with_state(shared);
         let _ = axum::serve(listener, router).await;
@@ -875,6 +1030,8 @@ pub fn run() {
             let _ = main.set_focus();
         }
     }));
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(android::plugin());
     builder
         .setup(|app| {
             let config_path = app.path().app_config_dir()?.join("realline.json");
@@ -898,6 +1055,8 @@ pub fn run() {
                 obs_clients: AtomicUsize::new(0),
                 remote_clients: AtomicUsize::new(0),
                 app: OnceLock::new(),
+                #[cfg(target_os = "android")]
+                bridge_token: format!("{}{}", new_session_code(), new_session_code()),
             });
             let _ = shared.app.set(app.handle().clone());
             if let Some((listener, port)) = bind_overlay_port() {
@@ -905,6 +1064,16 @@ pub fn run() {
                 start_overlay_server(shared.clone(), listener);
                 #[cfg(desktop)]
                 open_relay_window(app.handle(), port);
+                #[cfg(target_os = "android")]
+                {
+                    android::call("setup", json!({ "port": port, "token": shared.bridge_token }));
+                    android::call("relay", json!({ "url": format!("http://127.0.0.1:{port}/relay") }));
+                }
+            }
+            // On a phone, chat pages start behind the app instead of covering it.
+            #[cfg(target_os = "android")]
+            for s in shared.saved.lock().unwrap().sources.iter_mut() {
+                s.visible = false;
             }
             if new_session {
                 shared.persist();

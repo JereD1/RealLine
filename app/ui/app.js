@@ -420,7 +420,7 @@
 			.then(function () { return invoke("add_source", { platform: p.id, label: label, url: url }); })
 			.then(function () {
 				$("add-dialog").close();
-				toast(label + (info.platform === "android" ? " added." : " added. Connecting to chat…"));
+				toast(label + " added. Connecting to chat…");
 				refreshSources();
 			})
 			.catch(function (err) { setAddError(String(err && err.message || err)); $("add-ok").disabled = false; $("add-ok").textContent = "Add source"; });
@@ -439,7 +439,6 @@
 	// One status for each chat, in words and with an icon, never by color alone.
 	function chatStatus(s) {
 		var st = s.status || {};
-		if (info.platform === "android") return { cls: "wait", html: "<span>Reading chat on Android comes in the next test build</span>" };
 		if (st.lastError || st.notice || st.capturing != null || st.messages > 0) delete connectingSince[s.id];
 		if (st.lastError) return { cls: "error", card: "problem", html: icon("alert") + "<span>Couldn't read this chat. Try <strong>Reload</strong>.</span>", title: st.lastError };
 		if (st.notice) return noticeStatus(s, st.notice);
