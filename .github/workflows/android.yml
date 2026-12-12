@@ -63,24 +63,23 @@ jobs:
           PY
           grep -rn "usesCleartextTraffic" gen/android/app/src/main/AndroidManifest.xml || true
 
-      # On failure, the end of the log goes to the run's summary page, which anyone can read
+      # On failure, the errors become annotations on the run page, which anyone can read
       # (the full log needs a GitHub sign-in).
       - name: Build
         working-directory: app/src-tauri
         run: |
           set -o pipefail
           if ! npx --yes @tauri-apps/cli@^2 android build --apk --target aarch64 2>&1 | tee "$RUNNER_TEMP/build.log"; then
-            {
-              echo "## Android build failed"
-              echo "### Errors"
-              echo '```'
-              sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/build.log" | grep -iE "error|failed|exception|what went wrong|caused by" | grep -v "^warning" | head -60
-              echo '```'
-              echo "### Last lines"
-              echo '```'
-              sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/build.log" | tail -80
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
+            python3 - "$RUNNER_TEMP/build.log" <<'PY'
+          import re, sys
+          text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", open(sys.argv[1], errors="replace").read())
+          lines = text.splitlines()
+          enc = lambda t: t.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          hits = [i for i, l in enumerate(lines) if re.search(r"error|failed|exception|what went wrong|caused by", l, re.I) and not l.lstrip().lower().startswith("warning")]
+          for n, i in enumerate(hits[:8]):
+              print("::error title=Build error %d::%s" % (n + 1, enc("\n".join(lines[max(0, i - 3):i + 12]))))
+          print("::error title=Last lines of the build::%s" % enc("\n".join(lines[-45:])))
+          PY
             exit 1
           fi
 
