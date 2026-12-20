@@ -88,7 +88,7 @@
 	// Phones limit apps in the background to save battery; the banner offers to lift that.
 	// (iPhones can't be asked: RealLine reads chat there while it is open, as #ios-note says.)
 	function checkBackground() {
-		invoke("background_status").then(function (r) { $("allow-background").hidden = !!(r && r.allowed); }, function () {});
+		invoke("background_status").then(function (r) { $("android-note").hidden = !!(r && r.allowed); }, function () {});
 	}
 	$("allow-background").addEventListener("click", function () { invoke("allow_background").catch(toastErr); });
 	document.addEventListener("visibilitychange", function () {

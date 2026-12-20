@@ -219,6 +219,19 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
     ui.post { attach(webView.parent as? ViewGroup) }
   }
 
+  // The app's own screen pauses when the phone locks or the user switches apps; RealLine's
+  // chat pages and relay must not. Nothing should pause them, but make sure.
+  override fun onPause() = keepRunning()
+  override fun onStop() = keepRunning()
+
+  private fun keepRunning() {
+    ui.post {
+      views.values.forEach { it.onResume() }
+      relay?.onResume()
+      (relay ?: views.values.firstOrNull())?.resumeTimers()
+    }
+  }
+
   /** Runs on the UI thread once the app's screen exists (commands can arrive before it does). */
   private fun onUi(block: () -> Unit) {
     ui.post {
@@ -392,7 +405,7 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
 
   @SuppressLint("SetJavaScriptEnabled")
   private fun makeWebView(desktop: Boolean): WebView {
-    val wv = WebView(activity)
+    val wv = LiveWebView(activity)
     val s = wv.settings
     s.javaScriptEnabled = true
     s.domStorageEnabled = true
@@ -481,5 +494,21 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
     private val TEXT = Color.rgb(0xed, 0xed, 0xf0)
     private val TEXT_2 = Color.rgb(0xa1, 0xa1, 0xaa)
     private val ACCENT = Color.rgb(0x4f, 0x46, 0xe5)
+  }
+}
+
+/**
+ * A web view that keeps behaving like a page on screen when the app is in the background or
+ * the phone is locked. Normally Android tells a web view its window went away, and Chrome then
+ * throttles or stops the page, which drops the chat connection. Chat pages sit out of sight
+ * anyway, so they're always told they're shown.
+ */
+class LiveWebView(context: Context) : WebView(context) {
+  override fun onWindowVisibilityChanged(visibility: Int) {
+    super.onWindowVisibilityChanged(View.VISIBLE)
+  }
+
+  override fun onVisibilityChanged(changedView: View, visibility: Int) {
+    super.onVisibilityChanged(changedView, View.VISIBLE)
   }
 }

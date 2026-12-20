@@ -333,6 +333,7 @@ dialog label.check[hidden] { display: none; }
 .phone-only, .android-only { display: none; }
 body.android .android-only { display: flex; }
 #android-note { margin: 0; max-width: 980px; }
+#android-note[hidden] { display: none; }
 @media (max-width: 600px) {
 	body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 	.phone-only { display: inline; }
