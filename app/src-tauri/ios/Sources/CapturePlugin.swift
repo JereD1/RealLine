@@ -67,8 +67,7 @@ final class BridgeHandler: NSObject, WKScriptMessageHandler {
       let cmd = body["cmd"] as? String
     else { return }
     let args = body["args"] as? String ?? "{}"
-    weak var view = message.webView
-    plugin?.post(source: source, cmd: cmd, args: args) { reply in
+    plugin?.post(source: source, cmd: cmd, args: args) { [weak view = message.webView] reply in
       DispatchQueue.main.async {
         view?.evaluateJavaScript(
           "window.__reallineBridgeReply&&window.__reallineBridgeReply(\(id),\(reply))", completionHandler: nil)
@@ -247,7 +246,7 @@ class CapturePlugin: Plugin, WKNavigationDelegate, WKUIDelegate {
 
   private func attach() {
     if host != nil { return }
-    guard let parent = appView?.superview ?? PluginManager.shared.viewController?.view else {
+    guard let parent = appView?.superview ?? Self.rootView() else {
       if !attachScheduled {
         attachScheduled = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -261,7 +260,7 @@ class CapturePlugin: Plugin, WKNavigationDelegate, WKUIDelegate {
 
     // Chat pages and the relay live behind the app's screen.
     let b = UIView(frame: parent.bounds)
-    b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    b.autoresizingMask = UIView.AutoresizingMask([.flexibleWidth, .flexibleHeight])
     b.isUserInteractionEnabled = false
     parent.insertSubview(b, at: 0)
     behind = b
@@ -350,6 +349,17 @@ class CapturePlugin: Plugin, WKNavigationDelegate, WKUIDelegate {
     let todo = pending
     pending.removeAll()
     todo.forEach { $0() }
+  }
+
+  /// The app's screen, if the app's web view wasn't handed to `load` (it normally is).
+  private static func rootView() -> UIView? {
+    for scene in UIApplication.shared.connectedScenes {
+      guard let windows = (scene as? UIWindowScene)?.windows else { continue }
+      if let view = (windows.first(where: { $0.isKeyWindow }) ?? windows.first)?.rootViewController?.view {
+        return view
+      }
+    }
+    return nil
   }
 
   @objc private func closeTapped() {
