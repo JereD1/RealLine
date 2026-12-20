@@ -4,6 +4,8 @@
 
 **v{{VERSION}}**
 
+- **RealLine on your phone.** New Android app (APK) and iPhone app (IPA): add your chats and run the
+  overlay link right on the phone. See the downloads below.
 - **TikTok chat without logging in.** RealLine now reads TikTok LIVE chat and gifts straight from the
   live stream's data, so it works logged out and no longer stops at TikTok's sign-up prompts.
 - **Chat pages stay out of sight.** RealLine reads each chat in the background and only asks you to

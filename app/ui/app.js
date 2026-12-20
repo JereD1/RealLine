@@ -19,7 +19,7 @@
 			case "background_status": return Promise.resolve({ allowed: !/platform=android/.test(location.search) });
 			case "uninstall_info": return Promise.resolve({ kind: "portable", path: "C:\\Users\\you\\Downloads\\RealLine.exe" });
 			case "uninstall_app": return Promise.resolve();
-			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.5", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
+			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.6", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
 			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
 			case "set_online_base":
 				if (args.url && !/^https:\/\//.test(args.url)) return Promise.reject("The address must start with https:// so OBS and browsers can load it.");
