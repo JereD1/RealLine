@@ -1,0 +1,137 @@
+name: iOS
+
+# Test builds of the iPhone app. Runs on every push to the ios branch, or by hand from the
+# Actions tab. The .ipa is attached to the run as "realline-ios" (Actions → the run →
+# Artifacts), not published as a release.
+#
+# Signing: iPhones only run signed apps. Without signing secrets the .ipa is unsigned, and a
+# sideloading tool (Sideloadly, AltStore) signs it with the user's own Apple ID when it
+# installs it. With an Apple Developer account, add these repository secrets and the .ipa is
+# signed here instead:
+#   IOS_CERTIFICATE_P12       base64 of the signing certificate (.p12)
+#   IOS_CERTIFICATE_PASSWORD  its password
+#   IOS_PROVISIONING_PROFILE  base64 of the provisioning profile (.mobileprovision)
+#   APPLE_TEAM_ID             the team ID (10 characters)
+on:
+  workflow_dispatch:
+    inputs:
+      export_method:
+        description: "How to sign, when signing secrets are set (app-store-connect for TestFlight)"
+        default: release-testing
+        type: choice
+        options: [release-testing, app-store-connect, debugging]
+  push:
+    branches: [ios]
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: iPhone app (.ipa)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+
+      - name: Create the Xcode project
+        working-directory: app/src-tauri
+        run: |
+          trap 'echo "::error title=Create the Xcode project failed::line $LINENO: $BASH_COMMAND"' ERR
+          xcodebuild -version
+          # Xcode runs the Rust build with "npm run tauri", so the Tauri CLI has to be an npm
+          # package here (the desktop release workflow doesn't need this file).
+          cat > package.json <<'JSON'
+          {"private": true, "scripts": {"tauri": "tauri"}, "devDependencies": {"@tauri-apps/cli": "^2"}}
+          JSON
+          npm install --no-audit --no-fund
+          command -v xcodegen || brew install xcodegen
+          npm run tauri -- ios init --ci
+
+          # The app shows icons, the overlay preview and the online-link relay from its own
+          # server on http://127.0.0.1, and chat pages report to it there. iOS blocks plain
+          # http unless local networking is allowed.
+          PLIST=$(find gen/apple -name Info.plist -path '*_iOS/*' | head -1)
+          echo "Info.plist: $PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$PLIST"
+          cat "$PLIST"
+
+          # App icon: the RT logo on a dark background (iPhone icons can't be see-through).
+          npm run tauri -- icon icons/icon.png --ios-color "#05050d"
+          git -C .. checkout -- src-tauri/icons
+          ls gen/apple/Assets.xcassets/AppIcon.appiconset | head -5
+
+      - name: Signing
+        env:
+          CERT_B64: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          CERT_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$CERT_B64" ] && [ -n "$CERT_PASSWORD" ] && [ -n "$PROFILE_B64" ] && [ -n "$TEAM_ID" ]; then
+            echo "Signing secrets found: the .ipa will be signed."
+            # Read by the Tauri CLI, which installs the certificate and profile for the build.
+            {
+              echo "IOS_CERTIFICATE=$(printf %s "$CERT_B64" | tr -d '\r\n ')"
+              echo "IOS_CERTIFICATE_PASSWORD=$CERT_PASSWORD"
+              echo "IOS_MOBILE_PROVISION=$(printf %s "$PROFILE_B64" | tr -d '\r\n ')"
+              echo "APPLE_DEVELOPMENT_TEAM=$TEAM_ID"
+              echo "SIGN_ARGS=--export-method ${{ inputs.export_method || 'release-testing' }}"
+            } >> "$GITHUB_ENV"
+          else
+            echo "No signing secrets: building an unsigned .ipa for sideloading."
+            echo "SIGN_ARGS=--no-sign" >> "$GITHUB_ENV"
+          fi
+
+      # On failure, the errors become annotations on the run page, which anyone can read
+      # (the full log needs a GitHub sign-in).
+      - name: Build
+        working-directory: app/src-tauri
+        run: |
+          set -o pipefail
+          if ! npm run tauri -- ios build --target aarch64 --ci $SIGN_ARGS 2>&1 | tee "$RUNNER_TEMP/build.log"; then
+            python3 - "$RUNNER_TEMP/build.log" <<'PY'
+          import re, sys
+          text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", open(sys.argv[1], errors="replace").read())
+          lines = text.splitlines()
+          enc = lambda t: t.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          hits = [i for i, l in enumerate(lines) if re.search(r"\berror\b|failed|exception|fatal", l, re.I) and not re.match(r"\s*(warning|compiling|downloaded|note)", l, re.I)]
+          for n, i in enumerate(hits[:8]):
+              print("::error title=Build error %d::%s" % (n + 1, enc("\n".join(lines[max(0, i - 3):i + 12]))))
+          print("::error title=Last lines of the build::%s" % enc("\n".join(lines[-45:])))
+          PY
+            exit 1
+          fi
+
+      - name: Collect the .ipa
+        run: |
+          trap 'echo "::error title=Collect the .ipa failed::line $LINENO: $BASH_COMMAND"' ERR
+          IPA=$(find app/src-tauri/gen/apple/build -name '*.ipa' | head -1)
+          echo "Built: $IPA"
+          test -n "$IPA"
+          V=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          mkdir -p dist
+          cp "$IPA" "dist/realline_ios_v${V}.ipa"
+          # Check what's inside: the app, its settings and whether it's signed.
+          rm -rf "$RUNNER_TEMP/ipa" && mkdir -p "$RUNNER_TEMP/ipa"
+          unzip -q "dist/realline_ios_v${V}.ipa" -d "$RUNNER_TEMP/ipa"
+          APP=$(ls -d "$RUNNER_TEMP"/ipa/Payload/*.app | head -1)
+          LOCAL=$(/usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity:NSAllowsLocalNetworking" "$APP/Info.plist")
+          ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          SIGNED=$(codesign -dv "$APP" 2>&1 | grep -E '^(Authority|TeamIdentifier)=' | head -2 | tr '\n' ' ' || true)
+          echo "::notice title=iPhone app built::$(basename "$APP"), $ID, local networking: $LOCAL, signing: ${SIGNED:-none} ($(du -h "dist/realline_ios_v${V}.ipa" | cut -f1))"
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: realline-ios
+          path: dist/*.ipa

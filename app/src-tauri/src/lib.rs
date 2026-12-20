@@ -105,8 +105,8 @@ struct Shared {
     /// Online overlay pages connected through the relay window.
     remote_clients: AtomicUsize,
     app: OnceLock<AppHandle>,
-    /// Android: secret that the app's chat pages send with each call to /bridge.
-    #[cfg(target_os = "android")]
+    /// Phones: secret that the app's chat pages send with each call to /bridge.
+    #[cfg(mobile)]
     bridge_token: String,
 }
 
@@ -244,21 +244,16 @@ fn build_init_script(source_id: &str, url: &str) -> Result<String, String> {
     Ok(script)
 }
 
-/// iOS has no chat windows yet; sources are saved but not read.
-#[cfg(all(mobile, not(target_os = "android")))]
-fn open_source_window(_app: &AppHandle, _src: &Source) -> Result<(), String> {
-    Ok(())
-}
-
-/// Android: the chat page runs in a web view behind the app's screen (android/CapturePlugin.kt).
-#[cfg(target_os = "android")]
+/// Phones: the chat page runs in a web view behind the app's screen (android/CapturePlugin.kt,
+/// ios/Sources/CapturePlugin.swift).
+#[cfg(mobile)]
 fn open_source_window(_app: &AppHandle, src: &Source) -> Result<(), String> {
     let url: Url = src.url.parse().map_err(|e| format!("Invalid URL: {e}"))?;
     if url.scheme() != "https" {
         return Err("Chat URLs must start with https://".into());
     }
-    let script = format!("{}\n;\n{}", android::BRIDGE, build_init_script(&src.id, &src.url)?);
-    android::call(
+    let script = format!("{}\n;\n{}", native::BRIDGE, build_init_script(&src.id, &src.url)?);
+    native::call(
         "open",
         json!({
             "id": src.id,
@@ -271,29 +266,37 @@ fn open_source_window(_app: &AppHandle, src: &Source) -> Result<(), String> {
     Ok(())
 }
 
-/// Android: talks to the app's Kotlin plugin (android/CapturePlugin.kt), which holds the
-/// chat pages and the online-link relay. Calls go in order through one worker thread, since
-/// waiting for the plugin on the app's main thread would block it.
-#[cfg(target_os = "android")]
-mod android {
+/// Phones: talks to the app's own native plugin (Kotlin on Android: android/CapturePlugin.kt;
+/// Swift on iPhone: ios/Sources/CapturePlugin.swift), which holds the chat pages and the
+/// online-link relay. Calls go in order through one worker thread, since waiting for the
+/// plugin on the app's main thread would block it.
+#[cfg(mobile)]
+mod native {
     use serde_json::Value;
     use std::sync::{mpsc, OnceLock};
 
-    pub const BRIDGE: &str = include_str!("android-bridge.js");
+    pub const BRIDGE: &str = include_str!("mobile-bridge.js");
     static NATIVE: OnceLock<mpsc::Sender<(&'static str, Value)>> = OnceLock::new();
     static HANDLE: OnceLock<tauri::plugin::PluginHandle<tauri::Wry>> = OnceLock::new();
+
+    // Defined in ios/Sources/CapturePlugin.swift, which build.rs compiles into the app.
+    #[cfg(target_os = "ios")]
+    tauri::ios_plugin_binding!(init_plugin_realline_capture);
 
     pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
         tauri::plugin::Builder::new("realline-capture")
             .setup(|_app, api| {
+                #[cfg(target_os = "android")]
                 let handle = api.register_android_plugin("app.realline.desktop", "CapturePlugin")?;
+                #[cfg(target_os = "ios")]
+                let handle = api.register_ios_plugin(init_plugin_realline_capture)?;
                 let _ = HANDLE.set(handle);
                 let (tx, rx) = mpsc::channel::<(&'static str, Value)>();
                 std::thread::spawn(move || {
                     for (cmd, payload) in rx {
                         if let Some(handle) = HANDLE.get() {
                             if let Err(e) = handle.run_mobile_plugin::<Value>(cmd, payload) {
-                                eprintln!("android {cmd}: {e}");
+                                eprintln!("native {cmd}: {e}");
                             }
                         }
                     }
@@ -317,22 +320,23 @@ mod android {
 }
 
 /// Android: RealLine keeps running in the background (a foreground service with a
-/// notification) while it has sources to read.
+/// notification) while it has sources to read. iPhone: RealLine asks for the few extra
+/// seconds iOS allows after switching away; it can't keep reading chat after that.
 fn update_background(shared: &Shared) {
-    #[cfg(target_os = "android")]
-    android::call("background", json!({ "count": shared.saved.lock().unwrap().sources.len() }));
-    #[cfg(not(target_os = "android"))]
+    #[cfg(mobile)]
+    native::call("background", json!({ "count": shared.saved.lock().unwrap().sources.len() }));
+    #[cfg(not(mobile))]
     let _ = shared;
 }
 
 /// Whether the phone's battery saving leaves RealLine alone in the background. Always true
-/// on computers, where nothing needs allowing.
+/// on computers and iPhones, where there is nothing to allow.
 #[tauri::command]
 async fn background_status(window: tauri::Window) -> Result<Value, String> {
     require_main(&window)?;
-    #[cfg(target_os = "android")]
-    return android::ask("backgroundStatus", json!({}));
-    #[cfg(not(target_os = "android"))]
+    #[cfg(mobile)]
+    return native::ask("backgroundStatus", json!({}));
+    #[cfg(not(mobile))]
     Ok(json!({ "allowed": true }))
 }
 
@@ -340,8 +344,8 @@ async fn background_status(window: tauri::Window) -> Result<Value, String> {
 #[tauri::command]
 fn allow_background(window: tauri::Window) -> Result<(), String> {
     require_main(&window)?;
-    #[cfg(target_os = "android")]
-    android::call("allowBackground", json!({}));
+    #[cfg(mobile)]
+    native::call("allowBackground", json!({}));
     Ok(())
 }
 
@@ -472,8 +476,8 @@ fn new_overlay_link(app: AppHandle, window: tauri::Window, state: St<'_>) -> Res
     if let Some(relay) = app.get_webview_window("relay") {
         let _ = relay.eval("location.reload()");
     }
-    #[cfg(target_os = "android")]
-    android::call("relay", json!({ "url": "" }));
+    #[cfg(mobile)]
+    native::call("relay", json!({ "url": "" }));
     Ok(state.links())
 }
 
@@ -548,8 +552,8 @@ fn remove_source(app: AppHandle, window: tauri::Window, state: St<'_>, id: Strin
     if let Some(w) = app.get_webview_window(&format!("src-{id}")) {
         let _ = w.destroy();
     }
-    #[cfg(target_os = "android")]
-    android::call("close", json!({ "id": id }));
+    #[cfg(mobile)]
+    native::call("close", json!({ "id": id }));
     state.saved.lock().unwrap().sources.retain(|s| s.id != id);
     state.status.lock().unwrap().remove(&id);
     state.persist();
@@ -586,13 +590,11 @@ async fn set_source_visible(
         }
         None => open_source_window(&app, &src)?,
     }
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
         let _ = &src;
-        android::call("show", json!({ "id": id, "visible": visible }));
+        native::call("show", json!({ "id": id, "visible": visible }));
     }
-    #[cfg(all(mobile, not(target_os = "android")))]
-    let _ = &src;
     state.persist();
     emit_sources(&app, &state);
     Ok(())
@@ -613,9 +615,9 @@ async fn reload_source(app: AppHandle, window: tauri::Window, state: St<'_>, id:
     state.status.lock().unwrap().remove(&id);
     // Load the chat page again in the same window. Closing it and opening a new one doesn't
     // work: the old window is still there for a moment, so no new one was opened.
-    #[cfg(target_os = "android")]
-    android::call("reload", json!({ "id": id, "url": src.url }));
-    #[cfg(not(target_os = "android"))]
+    #[cfg(mobile)]
+    native::call("reload", json!({ "id": id, "url": src.url }));
+    #[cfg(not(mobile))]
     match app.get_webview_window(&format!("src-{id}")) {
         Some(w) => {
             let url: Url = src.url.parse().map_err(|e| format!("Invalid URL: {e}"))?;
@@ -669,7 +671,7 @@ fn relay_message(app: &AppHandle, shared: &Shared, source: &str, mut payload: Va
 }
 
 // What chat pages report. On desktop they call these as Tauri commands from their window;
-// on Android they arrive through /bridge (see `bridge`).
+// on phones they arrive through /bridge (see `bridge`).
 
 fn record_message(app: &AppHandle, shared: &Shared, source: String, payload: Value) {
     let had_notice = {
@@ -761,9 +763,9 @@ fn source_ready(
     Ok(())
 }
 
-/// Android: calls from chat pages, sent by CapturePlugin.kt with the source it belongs to and
+/// Phones: calls from chat pages, sent by CapturePlugin.kt/.swift with the source they belong to and
 /// the launch's secret token. Answers {"ok": bool, "value": ...}.
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 async fn bridge(AxState(shared): AxState<Arc<Shared>>, headers: axum::http::HeaderMap, body: String) -> Response {
     let token = headers.get("x-realline-token").and_then(|h| h.to_str().ok()).unwrap_or("");
     if token.is_empty() || token != shared.bridge_token {
@@ -1062,7 +1064,7 @@ fn start_overlay_server(shared: Arc<Shared>, listener: std::net::TcpListener) {
             .route("/icons/{name}", get(overlay_icon))
             .route("/relay", get(relay_page))
             .route("/remote", post(remote_count));
-        #[cfg(target_os = "android")]
+        #[cfg(mobile)]
         let router = router.route("/bridge", post(bridge));
         let router = router
             .layer(axum::middleware::from_fn(local_only))
@@ -1086,8 +1088,8 @@ pub fn run() {
             let _ = main.set_focus();
         }
     }));
-    #[cfg(target_os = "android")]
-    let builder = builder.plugin(android::plugin());
+    #[cfg(mobile)]
+    let builder = builder.plugin(native::plugin());
     builder
         .setup(|app| {
             let config_path = app.path().app_config_dir()?.join("realline.json");
@@ -1111,7 +1113,7 @@ pub fn run() {
                 obs_clients: AtomicUsize::new(0),
                 remote_clients: AtomicUsize::new(0),
                 app: OnceLock::new(),
-                #[cfg(target_os = "android")]
+                #[cfg(mobile)]
                 bridge_token: format!("{}{}", new_session_code(), new_session_code()),
             });
             let _ = shared.app.set(app.handle().clone());
@@ -1120,14 +1122,14 @@ pub fn run() {
                 start_overlay_server(shared.clone(), listener);
                 #[cfg(desktop)]
                 open_relay_window(app.handle(), port);
-                #[cfg(target_os = "android")]
+                #[cfg(mobile)]
                 {
-                    android::call("setup", json!({ "port": port, "token": shared.bridge_token }));
-                    android::call("relay", json!({ "url": format!("http://127.0.0.1:{port}/relay") }));
+                    native::call("setup", json!({ "port": port, "token": shared.bridge_token }));
+                    native::call("relay", json!({ "url": format!("http://127.0.0.1:{port}/relay") }));
                 }
             }
             // On a phone, chat pages start behind the app instead of covering it.
-            #[cfg(target_os = "android")]
+            #[cfg(mobile)]
             for s in shared.saved.lock().unwrap().sources.iter_mut() {
                 s.visible = false;
             }

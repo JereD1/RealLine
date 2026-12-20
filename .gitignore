@@ -10,3 +10,7 @@ app/src-tauri/gen/
 
 # Local tooling
 .claude/
+
+# iPhone build: a copy of Tauri's Swift library, made by build.rs
+app/src-tauri/ios/.tauri/
+app/src-tauri/ios/.build/

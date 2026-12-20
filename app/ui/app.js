@@ -19,7 +19,7 @@
 			case "background_status": return Promise.resolve({ allowed: !/platform=android/.test(location.search) });
 			case "uninstall_info": return Promise.resolve({ kind: "portable", path: "C:\\Users\\you\\Downloads\\RealLine.exe" });
 			case "uninstall_app": return Promise.resolve();
-			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "dev", obsClients: 0, platform: /platform=android/.test(location.search) ? "android" : "desktop" }, mockLinks()));
+			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "dev", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
 			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
 			case "set_online_base":
 				if (args.url && !/^https:\/\//.test(args.url)) return Promise.reject("The address must start with https:// so OBS and browsers can load it.");
@@ -86,6 +86,7 @@
 
 	// ---------------- Android: running in the background ----------------
 	// Phones limit apps in the background to save battery; the banner offers to lift that.
+	// (iPhones can't be asked: RealLine reads chat there while it is open, as #ios-note says.)
 	function checkBackground() {
 		invoke("background_status").then(function (r) { $("allow-background").hidden = !!(r && r.allowed); }, function () {});
 	}
@@ -1042,6 +1043,7 @@
 	appInfo(20).then(function (i) {
 		info = i;
 		document.body.classList.toggle("android", i.platform === "android");
+		document.body.classList.toggle("ios", i.platform === "ios");
 		if (i.platform === "android") checkBackground();
 		showLinks(i);
 		setObs(i.obsClients);
