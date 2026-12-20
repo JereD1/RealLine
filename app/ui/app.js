@@ -19,7 +19,7 @@
 			case "background_status": return Promise.resolve({ allowed: !/platform=android/.test(location.search) });
 			case "uninstall_info": return Promise.resolve({ kind: "portable", path: "C:\\Users\\you\\Downloads\\RealLine.exe" });
 			case "uninstall_app": return Promise.resolve();
-			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.7", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
+			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.8", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
 			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
 			case "set_online_base":
 				if (args.url && !/^https:\/\//.test(args.url)) return Promise.reject("The address must start with https:// so OBS and browsers can load it.");
@@ -521,6 +521,9 @@
 		var p = platformById(s.platform), site = p ? p.name : "The site";
 		var warn = function (text) { return { cls: "warn", card: "attention", html: icon("alert") + "<span>" + text + "</span>", title: notice, needsWindow: true }; };
 		if (/has ended|not live/i.test(notice)) return { cls: "wait", html: "<span>Not live right now</span><span class=\"muted\">· Use <strong>Reload</strong> once the stream starts</span>", title: notice };
+		// RealLine reads TikTok without an account, so a TikTok log-in prompt that stops chat is
+		// TikTok's daily limit for logged-out viewers (about 15 minutes of LIVE a day).
+		if (/sign in|log in|login/i.test(notice) && s.platform === "tiktok") return warn("TikTok stopped sending chat: without an account it allows about 15 minutes of LIVE a day. Open the chat page and log in to keep reading, or try again tomorrow.");
 		if (/sign in|log in|login/i.test(notice)) return warn(esc(site) + " wants you to log in. Open the chat page, log in, then close it.");
 		if (/verif|captcha|security check/i.test(notice)) return warn(esc(site) + " wants a security check. Open the chat page to finish it.");
 		if (/comments.*(turned )?off/i.test(notice)) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Comments are turned off on this live.</span>", title: notice };

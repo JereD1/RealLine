@@ -4,12 +4,16 @@
 
 **v{{VERSION}}**
 
+- **Clearer TikTok warning.** TikTok lets logged-out viewers watch LIVE for about 15 minutes a day.
+  When that runs out, RealLine now says so, instead of a vague "log in" message. Log in once on the
+  chat page to keep reading, or it resets the next day.
 - **No more false "log in" warning on TikTok.** A quiet live with no comments yet no longer
   says TikTok wants you to log in; RealLine now knows the live connection is working.
 - **RealLine on your phone.** New Android app (APK) and iPhone app (IPA): add your chats and run the
   overlay link right on the phone. See the downloads below.
 - **TikTok chat without logging in.** RealLine now reads TikTok LIVE chat and gifts straight from the
-  live stream's data, so it works logged out and no longer stops at TikTok's sign-up prompts.
+  live stream's data, so it works logged out. TikTok allows logged-out viewers about 15 minutes of LIVE a day;
+  RealLine tells you when that runs out, and logging in once on the chat page removes the limit.
 - **Chat pages stay out of sight.** RealLine reads each chat in the background and only asks you to
   open a chat page when a site really needs you (for example to log in). Open or close it any time
   from **⋯** on that source.
@@ -50,7 +54,7 @@ on screen while you stream: chat stops when you switch apps or lock the phone, a
 **More info → Run anyway**.
 
 **Chat says to log in or sign up?** That's the chat site, not RealLine. Click **Open chat page** on that
-source, log in there (Instagram, Facebook, X and Discord may ask; TikTok works without logging in), then
+source, log in there (Instagram, Facebook, X and Discord may ask; TikTok works without logging in for about 15 minutes a day), then
 close the chat page. RealLine remembers the sign-in.
 
 **Uninstalling:** in RealLine click **⋯** → **Uninstall RealLine…**. With the installer you can also use

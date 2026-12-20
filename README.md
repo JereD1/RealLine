@@ -8,6 +8,7 @@ Twitch, Kick, Facebook, Instagram, Rumble, X, Discord and more, and shows it on 
 
 - **One app for every platform.** Add your channels and all chat lands in one overlay and one live feed.
 - **TikTok without logging in.** RealLine reads TikTok LIVE chat and gifts straight from the stream.
+  TikTok allows logged-out viewers about 15 minutes of LIVE a day; log in once on the chat page for longer.
 - **Style it in seconds.** Pick a look, then change colours, fonts, sizes and animations with a live preview.
 - **One link for OBS.** Copy it once; it works in OBS on any computer and updates live as you edit.
 - **Small and private.** About 8 MB, no account, no ads. Chat goes from RealLine to your overlay
@@ -59,7 +60,7 @@ The installer's extra Start menu entry comes from `app/src-tauri/windows/install
 
 1. **Sources** → pick a platform → enter the channel or live link. RealLine opens that chat page
    out of sight and reads it. If a site needs you to log in, the source says so: click
-   **Open chat page**, log in, then close the page. TikTok works without logging in. Chat pages
+   **Open chat page**, log in, then close the page. TikTok works without logging in for about 15 minutes a day. Chat pages
    are muted, so a live stream playing in them stays silent.
 2. **Chat Overlay Editor** → choose a look, then adjust it. **Simple** shows the 8 settings most people
    need; **All settings** shows everything. Changes save automatically and update OBS live.
