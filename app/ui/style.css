@@ -330,10 +330,9 @@ dialog label.check[hidden] { display: none; }
 }
 
 /* phones (the Android app, or a very narrow window) */
-.phone-only, .android-only, .ios-only { display: none; }
+.phone-only, .android-only { display: none; }
 body.android .android-only { display: flex; }
-body.ios .ios-only { display: flex; }
-#android-note, #ios-note { margin: 0; max-width: 980px; }
+#android-note { margin: 0; max-width: 980px; }
 @media (max-width: 600px) {
 	body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 	.phone-only { display: inline; }
@@ -372,3 +371,8 @@ body.ios .ios-only { display: flex; }
 	.menu button { height: 44px; }
 	.tab { min-height: 44px; }
 }
+
+/* iPhone: the note that chat is read while RealLine is open */
+.ios-only { display: none; }
+body.ios .ios-only { display: flex; }
+#ios-note { margin: 0; max-width: 980px; }
