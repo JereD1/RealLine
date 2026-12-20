@@ -3,6 +3,8 @@ fn main() {
     println!("cargo:rerun-if-changed=../overlay");
     println!("cargo:rerun-if-changed=src/shim.js");
     println!("cargo:rerun-if-changed=src/relay.html");
+    println!("cargo:rerun-if-changed=src/tiktok-live.js");
+    println!("cargo:rerun-if-changed=src/android-bridge.js");
     println!("cargo:rerun-if-changed=../ui");
 
     // Declaring the app's commands lets capabilities grant them per window.
@@ -24,6 +26,8 @@ fn main() {
             "set_online_base",
             "uninstall_info",
             "uninstall_app",
+            "background_status",
+            "allow_background",
             "ingest",
             "capture_settings",
             "source_ready",

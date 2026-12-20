@@ -74,7 +74,31 @@ jobs:
           # and its shrinker rules next to the app's build file.
           ACTIVITY=$(find gen/android/app/src/main -name MainActivity.kt | head -1)
           echo "MainActivity: $ACTIVITY"
-          cp android/CapturePlugin.kt "$(dirname "$ACTIVITY")/"
+          cp android/CapturePlugin.kt android/ChatService.kt "$(dirname "$ACTIVITY")/"
+
+          # Running in the background: a foreground service (ChatService.kt) with its
+          # notification, a wake lock, and the battery-saving exemption prompt.
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("gen/android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          perms = "".join('    <uses-permission android:name="%s" />\n' % n for n in [
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+              "android.permission.WAKE_LOCK",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+          ] if n not in s)
+          service = (
+              '        <service android:name=".ChatService" android:exported="false" android:foregroundServiceType="specialUse">\n'
+              '            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Reads the user\'s live stream chat for their stream overlay" />\n'
+              '        </service>\n'
+          )
+          s = s.replace("<application", perms + "    <application", 1)
+          s = s.replace("</application>", service + "    </application>", 1)
+          p.write_text(s)
+          print(s)
+          PY
           cp android/realline-rules.pro gen/android/app/
           grep -n "androidx.webkit" gen/android/app/build.gradle.kts
 

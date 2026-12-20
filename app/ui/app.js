@@ -16,6 +16,7 @@
 		if (!mock) return T.core.invoke(cmd, args || {});
 		args = args || {};
 		switch (cmd) {
+			case "background_status": return Promise.resolve({ allowed: !/platform=android/.test(location.search) });
 			case "uninstall_info": return Promise.resolve({ kind: "portable", path: "C:\\Users\\you\\Downloads\\RealLine.exe" });
 			case "uninstall_app": return Promise.resolve();
 			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "dev", obsClients: 0, platform: /platform=android/.test(location.search) ? "android" : "desktop" }, mockLinks()));
@@ -28,7 +29,7 @@
 			case "set_overlay_config": mockState.overlay = args.config; return Promise.resolve();
 			case "check_source_url": return Promise.resolve();
 			case "add_source":
-				var s = { id: String(Date.now()), platform: args.platform, label: args.label, url: args.url, visible: true, status: { messages: 0, capturing: null } };
+				var s = { id: String(Date.now()), platform: args.platform, label: args.label, url: args.url, visible: false, status: { messages: 0, capturing: null } };
 				mockState.sources.push(s); emitLocal("sources", mockState.sources);
 				setTimeout(function () { s.status = { messages: 0, capturing: true }; emitLocal("sources", mockState.sources); }, 1500);
 				return Promise.resolve(s);
@@ -82,6 +83,16 @@
 		clearTimeout(btn._t);
 		btn._t = setTimeout(function () { label.textContent = btn._orig; }, 1600);
 	}
+
+	// ---------------- Android: running in the background ----------------
+	// Phones limit apps in the background to save battery; the banner offers to lift that.
+	function checkBackground() {
+		invoke("background_status").then(function (r) { $("allow-background").hidden = !!(r && r.allowed); }, function () {});
+	}
+	$("allow-background").addEventListener("click", function () { invoke("allow_background").catch(toastErr); });
+	document.addEventListener("visibilitychange", function () {
+		if (!document.hidden && document.body.classList.contains("android")) checkBackground();
+	});
 
 	// ---------------- navigation ----------------
 	var page = "sources";
@@ -442,11 +453,11 @@
 		if (st.lastError || st.notice || st.capturing != null || st.messages > 0) delete connectingSince[s.id];
 		if (st.lastError) return { cls: "error", card: "problem", html: icon("alert") + "<span>Couldn't read this chat. Try <strong>Reload</strong>.</span>", title: st.lastError };
 		if (st.notice) return noticeStatus(s, st.notice);
-		if (st.capturing === false) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Can't see the chat yet. Open the window to sign in or check the page.</span>", needsWindow: true };
+		if (st.capturing === false) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Can't see the chat yet. Open the chat page to check it.</span>", needsWindow: true };
 		if (st.messages > 0) return { cls: "ok", html: '<span class="pulse"></span><span>Listening</span><span class="muted">· ' + st.messages + " message" + (st.messages === 1 ? "" : "s") + "</span>" };
 		if (st.capturing) return { cls: "ok", html: '<span class="pulse"></span><span>Listening</span><span class="muted">· no messages yet</span>' };
 		var since = connectingSince[s.id] || (connectingSince[s.id] = Date.now());
-		if (Date.now() - since > 20000) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Still connecting. Open the window: the site may want you to log in, or the stream isn't live.</span>", needsWindow: true };
+		if (Date.now() - since > 20000) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Still connecting. The stream may not be live yet, or the site wants something. Open the chat page to check.</span>", needsWindow: true };
 		return { cls: "wait", html: '<span class="pulse"></span><span>Connecting to chat…</span>' };
 	}
 	// What the chat site shows instead of chat, as its capture script reports it, in plain words.
@@ -454,8 +465,8 @@
 		var p = platformById(s.platform), site = p ? p.name : "The site";
 		var warn = function (text) { return { cls: "warn", card: "attention", html: icon("alert") + "<span>" + text + "</span>", title: notice, needsWindow: true }; };
 		if (/has ended|not live/i.test(notice)) return { cls: "wait", html: "<span>Not live right now</span><span class=\"muted\">· Use <strong>Reload</strong> once the stream starts</span>", title: notice };
-		if (/sign in|log in|login/i.test(notice)) return warn(esc(site) + " wants you to log in. Open the window, log in, then hide it.");
-		if (/verif|captcha|security check/i.test(notice)) return warn(esc(site) + " wants a security check. Open the window to finish it.");
+		if (/sign in|log in|login/i.test(notice)) return warn(esc(site) + " wants you to log in. Open the chat page, log in, then close it.");
+		if (/verif|captcha|security check/i.test(notice)) return warn(esc(site) + " wants a security check. Open the chat page to finish it.");
 		if (/comments.*(turned )?off/i.test(notice)) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Comments are turned off on this live.</span>", title: notice };
 		return warn(esc(notice));
 	}
@@ -479,6 +490,7 @@
 		more.addEventListener("click", function () {
 			var s = sourceById(id); if (!s) return;
 			openMenu(more, [
+				{ label: s.visible ? "Close chat page" : "Open chat page", icon: s.visible ? "eye-off" : "eye", run: function () { invoke("set_source_visible", { id: id, visible: !s.visible }).catch(toastErr); } },
 				{ label: "Reload source", icon: "refresh", run: function () { delete connectingSince[id]; invoke("reload_source", { id: id }).then(function () { toast("Reloading " + s.label + "…"); }, toastErr); } },
 				{ label: "Copy chat page link", icon: "copy", run: function () { copyText(s.url, "Chat page link copied"); } },
 				"-",
@@ -504,9 +516,11 @@
 		status.title = st.title || "";
 		li.className = "source-row" + (st.card ? " " + st.card : "");
 		var win = li.querySelector('[data-act="window"]');
-		win.innerHTML = icon(s.visible ? "eye-off" : "eye") + (s.visible ? "Hide window" : (st.needsWindow ? "Open window" : "Show window"));
+		// The chat page stays out of sight; the button shows only when it needs a look.
+		win.hidden = !s.visible && !st.needsWindow;
+		win.innerHTML = icon(s.visible ? "eye-off" : "eye") + (s.visible ? "Close chat page" : "Open chat page");
 		win.className = "btn sm " + (st.needsWindow && !s.visible ? "" : "secondary");
-		win.title = "The chat page RealLine reads from. Open it to sign in or check the chat.";
+		win.title = "The chat page RealLine reads from, in case the site wants you to log in or check something.";
 		li.querySelector('[data-act="more"]').setAttribute("aria-label", "More options for " + s.label);
 		li.querySelector('[data-act="more"]').title = "More options";
 	}
@@ -1028,6 +1042,7 @@
 	appInfo(20).then(function (i) {
 		info = i;
 		document.body.classList.toggle("android", i.platform === "android");
+		if (i.platform === "android") checkBackground();
 		showLinks(i);
 		setObs(i.obsClients);
 		document.querySelectorAll("img[data-icon]").forEach(function (img) { img.src = iconUrl(img.dataset.icon); });

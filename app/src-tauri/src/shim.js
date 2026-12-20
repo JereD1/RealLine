@@ -37,6 +37,19 @@
 	} catch (e) {}
 })();
 
+// Chat pages run hidden (and on phones, in the background). Some sites stop updating chat
+// when the page says it's hidden, so it always says it's on screen.
+(function () {
+	if (window.__reallineVisible) return;
+	window.__reallineVisible = true;
+	try {
+		Object.defineProperty(Document.prototype, "visibilityState", { configurable: true, get: function () { return "visible"; } });
+		Object.defineProperty(Document.prototype, "hidden", { configurable: true, get: function () { return false; } });
+		window.addEventListener("visibilitychange", function (e) { e.stopImmediatePropagation(); }, true);
+		document.addEventListener("visibilitychange", function (e) { e.stopImmediatePropagation(); }, true);
+	} catch (e) {}
+})();
+
 (function () {
 	if (window.top !== window || window.__reallineShim) return;
 	window.__reallineShim = true;
@@ -63,6 +76,12 @@
 			if (!msg || typeof msg !== "object") { setTimeout(function () { cb(null); }, 0); return; }
 
 			if (msg.message) {
+				// On TikTok, chat and gifts come from the live data (tiktok-live.js) while it
+				// works; the same ones read from the screen would show twice.
+				if (tiktokLive() && msg.message.type === "tiktok" && (!msg.message.event || msg.message.event === "gift")) {
+					setTimeout(function () { cb(true); }, 0);
+					return;
+				}
 				invoke("ingest", { source: SOURCE_ID, payload: msg.message }).then(
 					function () { cb(true); },
 					function () { cb(false); }
@@ -78,7 +97,8 @@
 				// TikTok's script reports what the page shows instead of chat: a log-in prompt, an
 				// ended live, a security check. "connected" means chat is visible again.
 				var ts = msg.tiktokStatus;
-				invoke("source_notice", { source: SOURCE_ID, notice: ts.status === "connected" ? null : String(ts.error || ts.message || ts.status || "") }).catch(function () {});
+				// A log-in prompt on screen doesn't matter while the live data brings chat.
+				invoke("source_notice", { source: SOURCE_ID, notice: ts.status === "connected" || tiktokLive() ? null : String(ts.error || ts.message || ts.status || "") }).catch(function () {});
 				setTimeout(function () { cb(true); }, 0);
 				return;
 			}
@@ -110,8 +130,23 @@
 	};
 
 	// TikTok's script only reports log-in prompts and ended lives inside an app it recognizes.
-	if (/(^|\.)tiktok\.com$/.test(location.hostname)) {
+	var onTikTok = /(^|\.)tiktok\.com$/.test(location.hostname);
+	if (onTikTok) {
 		try { window.__SSAPP_TAB_ID__ = 0; } catch (e) {}
+		// For tiktok-live.js, which runs next.
+		var liveNotice = false;
+		Object.defineProperty(window, "__reallineIngest", {
+			value: function (payload) {
+				if (!liveNotice) {
+					liveNotice = true;
+					invoke("source_notice", { source: SOURCE_ID, notice: null }).catch(function () {});
+				}
+				invoke("ingest", { source: SOURCE_ID, payload: payload }).catch(function () {});
+			}
+		});
+	}
+	function tiktokLive() {
+		return onTikTok && Date.now() - (window.__reallineTikTokLive || 0) < 120000;
 	}
 
 	try {

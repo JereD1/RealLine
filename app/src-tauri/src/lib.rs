@@ -27,12 +27,20 @@ use tokio_stream::wrappers::BroadcastStream;
 static CAPTURE: Dir = include_dir!("$CARGO_MANIFEST_DIR/../capture");
 static OVERLAY: Dir = include_dir!("$CARGO_MANIFEST_DIR/../overlay");
 const SHIM: &str = include_str!("shim.js");
+/// Reads TikTok chat from the page's live data, so no TikTok login is needed.
+const TIKTOK_LIVE: &str = include_str!("tiktok-live.js");
 const SCHEMA_JS: &str = include_str!("../../ui/schema.js");
 const RELAY_HTML: &str = include_str!("relay.html");
 /// Built-in address of the online overlay page, published to Netlify from app/overlay by
 /// netlify.toml. Users can host their own and set it under OBS help > Overlay web address.
 const ONLINE_OVERLAY: &str = "https://realline.netlify.app/";
 const FIRST_PORT: u16 = 8789;
+/// Windows: browser settings for every RealLine window, so chat pages and the online link
+/// keep full speed while hidden or minimized (Edge otherwise slows hidden pages' timers to
+/// once a minute after a few minutes). Must match "additionalBrowserArgs" in tauri.conf.json:
+/// windows sharing a data folder need the same settings.
+#[cfg(windows)]
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,IntensiveWakeUpThrottling,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
 
 // ---------- state ----------
 
@@ -226,9 +234,14 @@ fn build_init_script(source_id: &str, url: &str) -> Result<String, String> {
         return Err(format!("RealLine can't read chat from {host} yet. Check the link, or use the site's chat pop-out link."));
     }
     let id_json = serde_json::to_string(source_id).unwrap();
-    Ok(SHIM
+    let mut script = SHIM
         .replacen("__SOURCE_ID__", &id_json, 1)
-        .replacen("__ENTRIES__", &format!("[\n{}\n]", parts.join(",\n")), 1))
+        .replacen("__ENTRIES__", &format!("[\n{}\n]", parts.join(",\n")), 1);
+    if host == "tiktok.com" || host.ends_with(".tiktok.com") {
+        script.push_str("\n;\n");
+        script.push_str(TIKTOK_LIVE);
+    }
+    Ok(script)
 }
 
 /// iOS has no chat windows yet; sources are saved but not read.
@@ -268,16 +281,20 @@ mod android {
 
     pub const BRIDGE: &str = include_str!("android-bridge.js");
     static NATIVE: OnceLock<mpsc::Sender<(&'static str, Value)>> = OnceLock::new();
+    static HANDLE: OnceLock<tauri::plugin::PluginHandle<tauri::Wry>> = OnceLock::new();
 
     pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
         tauri::plugin::Builder::new("realline-capture")
             .setup(|_app, api| {
                 let handle = api.register_android_plugin("app.realline.desktop", "CapturePlugin")?;
+                let _ = HANDLE.set(handle);
                 let (tx, rx) = mpsc::channel::<(&'static str, Value)>();
                 std::thread::spawn(move || {
                     for (cmd, payload) in rx {
-                        if let Err(e) = handle.run_mobile_plugin::<Value>(cmd, payload) {
-                            eprintln!("android {cmd}: {e}");
+                        if let Some(handle) = HANDLE.get() {
+                            if let Err(e) = handle.run_mobile_plugin::<Value>(cmd, payload) {
+                                eprintln!("android {cmd}: {e}");
+                            }
                         }
                     }
                 });
@@ -292,6 +309,40 @@ mod android {
             let _ = tx.send((cmd, payload));
         }
     }
+
+    /// Calls the plugin and waits for its answer. Not on the app's main thread.
+    pub fn ask(cmd: &'static str, payload: Value) -> Result<Value, String> {
+        HANDLE.get().ok_or("not ready")?.run_mobile_plugin::<Value>(cmd, payload).map_err(|e| e.to_string())
+    }
+}
+
+/// Android: RealLine keeps running in the background (a foreground service with a
+/// notification) while it has sources to read.
+fn update_background(shared: &Shared) {
+    #[cfg(target_os = "android")]
+    android::call("background", json!({ "count": shared.saved.lock().unwrap().sources.len() }));
+    #[cfg(not(target_os = "android"))]
+    let _ = shared;
+}
+
+/// Whether the phone's battery saving leaves RealLine alone in the background. Always true
+/// on computers, where nothing needs allowing.
+#[tauri::command]
+async fn background_status(window: tauri::Window) -> Result<Value, String> {
+    require_main(&window)?;
+    #[cfg(target_os = "android")]
+    return android::ask("backgroundStatus", json!({}));
+    #[cfg(not(target_os = "android"))]
+    Ok(json!({ "allowed": true }))
+}
+
+/// Android: opens the system prompt that lets RealLine run without battery limits.
+#[tauri::command]
+fn allow_background(window: tauri::Window) -> Result<(), String> {
+    require_main(&window)?;
+    #[cfg(target_os = "android")]
+    android::call("allowBackground", json!({}));
+    Ok(())
 }
 
 #[cfg(desktop)]
@@ -312,9 +363,10 @@ fn open_source_window(app: &AppHandle, src: &Source) -> Result<(), String> {
         // macOS (14+) otherwise suspends hidden web views after ~5 minutes, which stops capture.
         // Windows and Linux ignore this setting.
         .background_throttling(BackgroundThrottlingPolicy::Disabled)
-        .initialization_script(&script)
-        .build()
-        .map_err(|e| e.to_string())?;
+        .initialization_script(&script);
+    #[cfg(windows)]
+    let window = window.additional_browser_args(BROWSER_ARGS);
+    let window = window.build().map_err(|e| e.to_string())?;
     mute(&window);
     Ok(())
 }
@@ -446,12 +498,14 @@ fn new_session_code() -> String {
 #[cfg(desktop)]
 fn open_relay_window(app: &AppHandle, port: u16) {
     let Ok(url) = Url::parse(&format!("http://127.0.0.1:{port}/relay")) else { return };
-    let _ = WebviewWindowBuilder::new(app, "relay", WebviewUrl::External(url))
+    let builder = WebviewWindowBuilder::new(app, "relay", WebviewUrl::External(url))
         .title("RealLine online link")
         .visible(false)
         .skip_taskbar(true)
-        .background_throttling(BackgroundThrottlingPolicy::Disabled)
-        .build();
+        .background_throttling(BackgroundThrottlingPolicy::Disabled);
+    #[cfg(windows)]
+    let builder = builder.additional_browser_args(BROWSER_ARGS);
+    let _ = builder.build();
 }
 
 #[tauri::command]
@@ -477,12 +531,13 @@ async fn add_source(
 ) -> Result<SourceView, String> {
     require_main(&window)?;
     let id = format!("{:x}", now_ms() * 1000 + (state.next_msg_id.fetch_add(1, Ordering::Relaxed) % 1000));
-    // On a phone the chat page would cover the app, so it starts behind it; "Show window"
-    // brings it up for logging in.
-    let src = Source { id: id.clone(), platform, label, url, visible: !cfg!(target_os = "android") };
+    // The chat page starts out of sight; "Open chat page" brings it up if the site wants a
+    // log-in or a check.
+    let src = Source { id: id.clone(), platform, label, url, visible: false };
     open_source_window(&app, &src)?;
     state.saved.lock().unwrap().sources.push(src.clone());
     state.persist();
+    update_background(&state);
     emit_sources(&app, &state);
     Ok(SourceView { source: src, status: SourceStatus::default() })
 }
@@ -498,6 +553,7 @@ fn remove_source(app: AppHandle, window: tauri::Window, state: St<'_>, id: Strin
     state.saved.lock().unwrap().sources.retain(|s| s.id != id);
     state.status.lock().unwrap().remove(&id);
     state.persist();
+    update_background(&state);
     emit_sources(&app, &state);
     Ok(())
 }
@@ -1079,6 +1135,7 @@ pub fn run() {
                 shared.persist();
             }
             let sources = shared.saved.lock().unwrap().sources.clone();
+            update_background(&shared);
             app.manage(shared);
             // The main window is opened here ("create": false in tauri.conf.json), after the
             // app's state exists. Tauri opens config windows before this setup runs, and a
@@ -1136,7 +1193,9 @@ pub fn run() {
             ingest,
             capture_settings,
             source_ready,
-            source_notice
+            source_notice,
+            background_status,
+            allow_background
         ])
         .run(tauri::generate_context!())
         .expect("error while running RealLine");

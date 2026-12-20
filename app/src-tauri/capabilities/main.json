@@ -19,6 +19,8 @@
     "allow-new-overlay-link",
     "allow-set-online-base",
     "allow-uninstall-info",
-    "allow-uninstall-app"
+    "allow-uninstall-app",
+    "allow-background-status",
+    "allow-allow-background"
   ]
 }

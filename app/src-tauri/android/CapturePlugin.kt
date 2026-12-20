@@ -3,18 +3,30 @@
 //
 // On desktop every chat source is a hidden browser window. Android apps have one window, so
 // here each source is a web view kept behind the app's own screen, where it loads and runs
-// like a visible page. "Show window" lays it over the app with a Done bar, for logging in.
+// like a visible page. "Open chat page" lays it over the app, in case a site wants a log-in
+// or a check; most never need it (TikTok chat comes from the page's live data).
 // The online-link relay (relay.html) runs in one more web view behind the app.
 //
 // Chat pages have no Tauri IPC, so the capture shim's calls go through RealLineBridge to
 // the app's local server (http://127.0.0.1:<port>/bridge), with a per-launch token.
 package app.realline.desktop
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import android.widget.ProgressBar
+import android.content.res.ColorStateList
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
@@ -28,7 +40,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -80,6 +91,11 @@ class RelayArgs {
   var url: String = ""
 }
 
+@InvokeArg
+class BackgroundArgs {
+  var count: Int = 0
+}
+
 @TauriPlugin
 class CapturePlugin(private val activity: Activity) : Plugin(activity) {
   private val ui = Handler(Looper.getMainLooper())
@@ -91,6 +107,8 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
   private var behind: FrameLayout? = null
   private var sheet: LinearLayout? = null
   private var sheetTitle: TextView? = null
+  private var sheetProgress: ProgressBar? = null
+  private var askedNotifications = false
   private var sheetBody: FrameLayout? = null
   private var back: OnBackPressedCallback? = null
   private var shownId: String? = null
@@ -156,6 +174,45 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
     }
   }
 
+  /** Runs RealLine as a foreground service while it has sources, so chat keeps coming in the background. */
+  @Command
+  fun background(invoke: Invoke) {
+    val a = invoke.parseArgs(BackgroundArgs::class.java)
+    invoke.resolve()
+    onUi {
+      if (a.count > 0 && !askedNotifications && Build.VERSION.SDK_INT >= 33 &&
+        activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+        askedNotifications = true
+        activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7002)
+      }
+      ChatService.update(activity, a.count)
+    }
+  }
+
+  /** Whether battery saving leaves RealLine alone in the background. */
+  @Command
+  fun backgroundStatus(invoke: Invoke) {
+    val pm = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
+    val ret = app.tauri.plugin.JSObject()
+    ret.put("allowed", pm.isIgnoringBatteryOptimizations(activity.packageName))
+    invoke.resolve(ret)
+  }
+
+  /** Asks Android to let RealLine run in the background without battery limits. */
+  @Command
+  fun allowBackground(invoke: Invoke) {
+    invoke.resolve()
+    onUi {
+      try {
+        @SuppressLint("BatteryLife")
+        val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + activity.packageName))
+        activity.startActivity(ask)
+      } catch (e: Exception) {
+        try { activity.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (e2: Exception) {}
+      }
+    }
+  }
+
   // ---------- views ----------
 
   override fun load(webView: WebView) {
@@ -184,32 +241,66 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
     r.addView(host, 0, ViewGroup.LayoutParams(MATCH, MATCH))
     behind = host
 
-    // "Show window": the chat page over the app, under a bar with the source name and Done.
+    // "Open chat page": the chat page over the app, under a header in RealLine's style.
     val bar = LinearLayout(activity).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
-      setBackgroundColor(Color.rgb(17, 17, 27))
-      setPadding(dp(16), dp(6), dp(8), dp(6))
+      setBackgroundColor(SURFACE)
+      setPadding(dp(4), dp(8), dp(12), dp(8))
     }
-    val title = TextView(activity).apply {
-      setTextColor(Color.WHITE)
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-      maxLines = 1
-    }
-    bar.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-    val done = Button(activity).apply {
-      text = "Done"
-      isAllCaps = false
+    val close = TextView(activity).apply {
+      text = "\u2715"
+      setTextColor(TEXT_2)
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+      gravity = Gravity.CENTER
+      contentDescription = "Close chat page"
       setOnClickListener { hideSource(true) }
     }
-    bar.addView(done, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    bar.addView(close, LinearLayout.LayoutParams(dp(44), dp(44)))
+    val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), 0, dp(12), 0) }
+    val title = TextView(activity).apply {
+      setTextColor(TEXT)
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+      typeface = Typeface.DEFAULT_BOLD
+      maxLines = 1
+    }
+    val hint = TextView(activity).apply {
+      text = "Log in or finish the check, then tap Done"
+      setTextColor(TEXT_2)
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+      maxLines = 1
+    }
+    texts.addView(title)
+    texts.addView(hint)
+    bar.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    val done = TextView(activity).apply {
+      text = "Done"
+      setTextColor(Color.WHITE)
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+      typeface = Typeface.DEFAULT_BOLD
+      gravity = Gravity.CENTER
+      setPadding(dp(18), 0, dp(18), 0)
+      background = GradientDrawable().apply { setColor(ACCENT); cornerRadius = dp(8).toFloat() }
+      setOnClickListener { hideSource(true) }
+    }
+    bar.addView(done, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)))
+    val progress = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
+      isIndeterminate = false
+      max = 100
+      progressTintList = ColorStateList.valueOf(ACCENT)
+      progressBackgroundTintList = ColorStateList.valueOf(SURFACE)
+      visibility = View.GONE
+    }
+    val line = View(activity).apply { setBackgroundColor(LINE) }
     val body = FrameLayout(activity)
     val s = LinearLayout(activity).apply {
       orientation = LinearLayout.VERTICAL
-      setBackgroundColor(Color.rgb(11, 11, 18))
+      setBackgroundColor(SURFACE)
       isClickable = true
       visibility = View.GONE
       addView(bar, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
+      addView(line, LinearLayout.LayoutParams(MATCH, 1))
+      addView(progress, LinearLayout.LayoutParams(MATCH, dp(3)))
       addView(body, LinearLayout.LayoutParams(MATCH, 0, 1f))
     }
     ViewCompat.setOnApplyWindowInsetsListener(s) { v, insets ->
@@ -221,6 +312,7 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
     sheet = s
     sheetTitle = title
     sheetBody = body
+    sheetProgress = progress
 
     val cb = object : OnBackPressedCallback(false) {
       override fun handleOnBackPressed() {
@@ -315,7 +407,16 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
       s.builtInZoomControls = true
       s.displayZoomControls = false
     }
-    wv.webChromeClient = WebChromeClient()
+    wv.webChromeClient = object : WebChromeClient() {
+      override fun onProgressChanged(view: WebView, newProgress: Int) {
+        val bar = sheetProgress ?: return
+        if (shownId == null || views[shownId!!] !== view) return
+        bar.progress = newProgress
+        bar.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
+      }
+    }
+    // Hidden chat pages keep full priority, so Android doesn't slow them down.
+    if (Build.VERSION.SDK_INT >= 26) wv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
     CookieManager.getInstance().setAcceptCookie(true)
     CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
     return wv
@@ -374,5 +475,11 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
 
   companion object {
     private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+    // RealLine's colours (app/ui/style.css)
+    private val SURFACE = Color.rgb(0x11, 0x11, 0x14)
+    private val LINE = Color.rgb(0x23, 0x23, 0x28)
+    private val TEXT = Color.rgb(0xed, 0xed, 0xf0)
+    private val TEXT_2 = Color.rgb(0xa1, 0xa1, 0xaa)
+    private val ACCENT = Color.rgb(0x4f, 0x46, 0xe5)
   }
 }
