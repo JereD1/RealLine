@@ -50,6 +50,10 @@ struct BackgroundArgs: Decodable {
   let count: Int
 }
 
+struct LinkArgs: Decodable {
+  let url: String
+}
+
 /// Passes chat page calls to the plugin without the web view keeping the plugin alive.
 final class BridgeHandler: NSObject, WKScriptMessageHandler {
   weak var plugin: CapturePlugin?
@@ -195,6 +199,14 @@ class CapturePlugin: Plugin, WKNavigationDelegate, WKUIDelegate {
 
   @objc public func allowBackground(_ invoke: Invoke) {
     invoke.resolve()
+  }
+
+  /// Opens a web page in Safari (Rust only sends RealLine's own pages).
+  @objc public func openLink(_ invoke: Invoke) throws {
+    let a = try invoke.parseArgs(LinkArgs.self)
+    invoke.resolve()
+    guard let url = URL(string: a.url), url.scheme == "https" else { return }
+    DispatchQueue.main.async { UIApplication.shared.open(url) }
   }
 
   // ---------- leaving and coming back ----------
