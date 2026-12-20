@@ -133,14 +133,17 @@
 	var onTikTok = /(^|\.)tiktok\.com$/.test(location.hostname);
 	if (onTikTok) {
 		try { window.__SSAPP_TAB_ID__ = 0; } catch (e) {}
-		// For tiktok-live.js, which runs next.
-		var liveNotice = false;
+		// For tiktok-live.js, which runs next. Live data arriving (any frame, not only chat)
+		// means chat is coming, so a log-in prompt on the page no longer matters.
+		var liveUp = function () {
+			var was = tiktokLive();
+			window.__reallineTikTokLive = Date.now();
+			if (!was) invoke("source_notice", { source: SOURCE_ID, notice: null }).catch(function () {});
+		};
+		Object.defineProperty(window, "__reallineLiveUp", { value: liveUp });
 		Object.defineProperty(window, "__reallineIngest", {
 			value: function (payload) {
-				if (!liveNotice) {
-					liveNotice = true;
-					invoke("source_notice", { source: SOURCE_ID, notice: null }).catch(function () {});
-				}
+				liveUp();
 				invoke("ingest", { source: SOURCE_ID, payload: payload }).catch(function () {});
 			}
 		});

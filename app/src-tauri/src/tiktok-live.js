@@ -12,6 +12,7 @@
 	window.__reallineTikTokLiveHook = true;
 	var ingest = window.__reallineIngest;
 	if (typeof ingest !== "function") return;
+	var liveUp = window.__reallineLiveUp || function () {};
 
 	var td = new TextDecoder();
 	var startedAt = Date.now();
@@ -86,7 +87,6 @@
 			type: "tiktok"
 		};
 		for (var k in extra) data[k] = extra[k];
-		window.__reallineTikTokLive = Date.now();
 		ingest(data);
 	}
 
@@ -165,6 +165,7 @@
 					if (ws instanceof WebSocket && v instanceof ArrayBuffer && !this.__reallineRead && /\/webcast\/im\//.test(ws.url)) {
 						this.__reallineRead = true; // the page may read .data more than once
 						lastFrame = Date.now();
+						liveUp();
 						onFrame(v.slice(0));
 					}
 				} catch (e) {}
