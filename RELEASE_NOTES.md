@@ -4,6 +4,8 @@
 
 **v{{VERSION}}**
 
+- **No more false "log in" warning on TikTok.** A quiet live with no comments yet no longer
+  says TikTok wants you to log in; RealLine now knows the live connection is working.
 - **RealLine on your phone.** New Android app (APK) and iPhone app (IPA): add your chats and run the
   overlay link right on the phone. See the downloads below.
 - **TikTok chat without logging in.** RealLine now reads TikTok LIVE chat and gifts straight from the
