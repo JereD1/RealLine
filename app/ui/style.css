@@ -36,7 +36,10 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 400 14px/20px var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 400 14px/20px var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; -webkit-tap-highlight-color: transparent;
+	/* keep clear of notches, rounded corners and the home bar on phones and tablets */
+	padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 h1, h2, h3, p { margin: 0; }
 h2 { font: 600 15px/22px var(--font); letter-spacing: -.005em; }
 strong { font-weight: 600; }
@@ -151,7 +154,7 @@ main { flex: 1; min-height: 0; }
 .feed-head { padding: 22px 20px 14px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
 .msg-list { list-style: none; margin: 0; padding: 0 20px; flex: 1; overflow: auto; }
 .msg-list:empty { flex: 0; }
-.msg { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.msg { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: start; }
 .msg:last-child { border-bottom: 0; }
 .msg .av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: var(--surface-3); }
 .msg .who { display: flex; align-items: center; gap: 6px; font: 600 13px/18px var(--font); min-width: 0; }
@@ -169,6 +172,7 @@ main { flex: 1; min-height: 0; }
 .controls { overflow-y: auto; overflow-x: hidden; border-right: 1px solid var(--line); background: var(--surface-1); padding-bottom: 32px; }
 .controls-head { display: flex; align-items: center; gap: 4px; padding: 12px 12px 12px 16px; position: sticky; top: 0; z-index: 3; background: var(--surface-1); border-bottom: 1px solid var(--line); }
 .controls-head .seg { flex: 1; margin-right: 8px; }
+.controls-head .seg button { white-space: nowrap; padding: 0 8px; }
 .looks { padding: 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
 .look-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .look-item { position: relative; min-width: 0; }
@@ -263,8 +267,16 @@ input[type=search]::-webkit-search-cancel-button { filter: invert(.7); }
 .stage-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; font-size: 13px; color: var(--text-3); border-top: 1px solid var(--line); background: var(--surface-1); }
 
 /* dialogs */
-dialog { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 14px; padding: 22px 24px 24px; width: 460px; max-width: calc(100vw - 32px); max-height: calc(100vh - 48px); overflow: auto; box-shadow: var(--shadow); }
+dialog { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 14px; padding: 22px 24px 24px; width: 460px; max-width: calc(100vw - 32px); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow: auto; box-shadow: var(--shadow); }
 #obs-dialog { width: 540px; }
+.about-logo { width: 40px; height: 40px; flex: none; }
+.about-name { flex: 1; min-width: 0; }
+.about-name .sub { margin-top: 0; font-size: 13px; }
+.about-text { margin-top: 14px; }
+.about-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+#about-dialog .small { margin-top: 10px; font-size: 13px; line-height: 18px; }
+#update-note { margin: 0; max-width: 980px; background: var(--accent-soft); color: var(--text); }
+#update-note span { flex: 1; }
 dialog::backdrop { background: rgb(0 0 0 / .65); }
 dialog[open] { animation: rise var(--med); }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
@@ -306,7 +318,7 @@ dialog label.check[hidden] { display: none; }
 
 /* toast */
 #toast {
-	position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 10px); z-index: 60;
+	position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translate(-50%, 10px); z-index: 60;
 	background: var(--surface-4); border: 1px solid var(--line-strong); color: var(--text); padding: 9px 14px; border-radius: var(--r-lg);
 	box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity var(--med), transform var(--med); max-width: min(560px, 90vw); font-size: 13px;
 }
@@ -318,6 +330,13 @@ dialog label.check[hidden] { display: none; }
 	#topbar { gap: 16px; }
 	.feed { width: 280px; }
 	.editor { grid-template-columns: 320px 1fr; }
+	.source-row { row-gap: 8px; }
+	/* the "Open chat page" button gets its own line under the name, so the name keeps its room */
+	.source-row > .platform-icon { grid-column: 1; grid-row: 1; }
+	.source-row > .chat-info { grid-column: 2; grid-row: 1; }
+	.chat-actions { display: contents; }
+	.source-row [data-act="more"] { grid-column: 3; grid-row: 1; }
+	.source-row [data-act="window"] { grid-column: 2 / 4; grid-row: 2; justify-self: start; }
 }
 @media (max-width: 760px) {
 	#topbar { height: auto; flex-wrap: wrap; padding: 8px 12px; row-gap: 0; }
@@ -335,7 +354,6 @@ body.android .android-only { display: flex; }
 #android-note { margin: 0; max-width: 980px; }
 #android-note[hidden] { display: none; }
 @media (max-width: 600px) {
-	body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 	.phone-only { display: inline; }
 	.tab.phone-only { display: flex; }
 	.wide-only { display: none; }
@@ -357,7 +375,12 @@ body.android .android-only { display: flex; }
 	.feed-head { padding: 14px 14px 12px; }
 	.msg-list { padding: 0 14px; }
 	.platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	.source-row { gap: 10px; padding: 12px 10px 12px 12px; }
+	.source-row { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px 10px; padding: 12px 10px 12px 12px; }
+	#android-note { flex-direction: column; align-items: stretch; }
+	/* the preview's controls stay on one line that scrolls sideways */
+	.stage-toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 10px; padding: 8px 10px; scrollbar-width: none; }
+	.stage-toolbar .spacer { display: none; }
+	.inline-field { flex: none; }
 	/* the preview on top, the settings below it */
 	.editor { grid-template-columns: 1fr; grid-template-rows: minmax(200px, 36%) minmax(0, 1fr); }
 	.stage-wrap { order: -1; border-bottom: 1px solid var(--line); min-height: 0; }
@@ -366,11 +389,38 @@ body.android .android-only { display: flex; }
 	.controls { border: 0; }
 	dialog { padding: 18px 16px; }
 }
+/* small phones: the OBS dot alone says whether OBS is connected */
+@media (max-width: 400px) {
+	#obs-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	.obs-state { padding-right: 4px; }
+}
 @media (pointer: coarse) {
+	/* 16px stops iPhones zooming in when a field is tapped */
+	input, select, textarea { font-size: 16px; }
 	.btn { min-height: 40px; }
 	.btn.icon { min-width: 40px; }
 	.menu button { height: 44px; }
 	.tab { min-height: 44px; }
+}
+/* touch screens have no hover, so a saved look's delete button stays visible */
+@media (hover: none) {
+	.look-item .del { display: grid; }
+}
+
+/* phones on their side: the screen is short, so things sit side by side */
+@media (orientation: landscape) and (max-height: 500px) {
+	#topbar { height: 48px; flex-wrap: nowrap; padding-top: 0; padding-bottom: 0; }
+	.tabs { order: 0; width: auto; height: auto; flex: none; }
+	.tab { flex: none; padding: 0 10px; }
+	#topbar .spacer { display: block; }
+	#obs-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	.page.active { flex-direction: row; }
+	.sources-main { overflow: auto; }
+	.feed { width: 280px; border-top: 0; border-left: 1px solid var(--line); min-height: 0; }
+	.editor { grid-template-columns: minmax(260px, 42%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+	.stage-wrap { order: 0; border-bottom: 0; }
+	.controls { border: 0; border-right: 1px solid var(--line); }
+	.stage-note { display: none; }
 }
 
 /* iPhone: the note that chat is read while RealLine is open */

@@ -60,6 +60,7 @@
 	<section id="page-sources" class="page active" aria-labelledby="sources-title">
 		<h1 id="sources-title" class="vh">Sources</h1>
 		<div class="sources-main">
+			<p class="banner" id="update-note" hidden><span id="update-text"></span> <button class="btn sm" id="update-get" type="button">Download</button><button class="btn ghost icon sm" id="update-later" type="button" aria-label="Hide this until the next version" title="Not now"><svg class="i"><use href="#i-x"/></svg></button></p>
 			<p class="banner android-only" id="android-note" hidden><span>Allow background use so RealLine keeps reading chat when your screen is locked.</span> <button class="btn sm" id="allow-background" type="button">Allow background use</button></p>
 			<p class="banner ios-only" id="ios-note"><span>Keep RealLine open on screen while you stream: iPhone pauses it soon after you switch apps or lock the phone, and chat stops until you come back.</span></p>
 			<section aria-labelledby="add-h">
@@ -196,7 +197,7 @@
 		<li><p>In OBS, find the <strong>Sources</strong> box, click <strong>+</strong> and choose <strong>Browser</strong>.</p></li>
 		<li><p>Name it <strong>RealLine chat</strong> and click <strong>OK</strong>.</p></li>
 		<li><p>Paste the link into <strong>URL</strong>. Set <strong>Width</strong> to 600 and <strong>Height</strong> to 800, then click <strong>OK</strong>.</p></li>
-		<li><p>Keep RealLine open while you stream. You can minimize it.</p></li>
+		<li><p id="obs-step5">Keep RealLine open while you stream. You can minimize it.</p></li>
 	</ol>
 	<details class="local-link" id="online-setup">
 		<summary>Host the overlay page yourself</summary>
@@ -220,6 +221,26 @@
 	</div>
 	<div class="dialog-actions">
 		<button class="btn" data-close>Done</button>
+	</div>
+</dialog>
+
+<!-- About -->
+<dialog id="about-dialog" aria-labelledby="about-title">
+	<div class="dialog-head">
+		<img src="logo.png" alt="" class="about-logo">
+		<div class="about-name"><h2 id="about-title">RealLine</h2><p class="sub" id="about-version"></p></div>
+		<button type="button" class="btn ghost icon sm" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+	</div>
+	<p class="about-text">Free live chat reader and overlay for TikTok, YouTube, Twitch, Kick and more.</p>
+	<div class="about-links">
+		<button type="button" class="btn secondary sm" data-link="https://github.com/JereD1/RealLine/releases/latest"><svg class="i"><use href="#i-download"/></svg>Download page</button>
+		<button type="button" class="btn secondary sm" data-link="https://github.com/JereD1/RealLine/issues"><svg class="i"><use href="#i-help"/></svg>Report a problem</button>
+		<button type="button" class="btn secondary sm" data-link="https://github.com/JereD1/RealLine">Source code</button>
+	</div>
+	<p class="sub small">RealLine is free and open source under the GPL-3.0 license. Reading chat is built on <button type="button" class="link-btn" data-link="https://socialstream.ninja">Social Stream Ninja</button> by Steve Seguin. Overlay links connect through VDO.Ninja.</p>
+	<p class="sub small" id="about-updates" hidden>RealLine checks GitHub once a day for a new version.</p>
+	<div class="dialog-actions">
+		<button type="button" class="btn" data-close>Done</button>
 	</div>
 </dialog>
 

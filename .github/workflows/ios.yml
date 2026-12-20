@@ -1,8 +1,8 @@
 name: iOS
 
-# Test builds of the iPhone app. Runs on every push to the ios branch, or by hand from the
-# Actions tab. The .ipa is attached to the run as "realline-ios" (Actions → the run →
-# Artifacts), not published as a release.
+# Builds the iPhone app. Runs on every push to the ios branch, by hand from the Actions tab,
+# and from build.yml for releases. The .ipa is attached to the run as "realline-ios"
+# (Actions → the run → Artifacts); release builds also put it on the GitHub Release.
 #
 # Signing: iPhones only run signed apps. Without signing secrets the .ipa is unsigned, and a
 # sideloading tool (Sideloadly, AltStore) signs it with the user's own Apple ID when it
@@ -13,6 +13,7 @@ name: iOS
 #   IOS_PROVISIONING_PROFILE  base64 of the provisioning profile (.mobileprovision)
 #   APPLE_TEAM_ID             the team ID (10 characters)
 on:
+  workflow_call:
   workflow_dispatch:
     inputs:
       export_method:

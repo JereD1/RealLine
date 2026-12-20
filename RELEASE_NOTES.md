@@ -4,23 +4,17 @@
 
 **v{{VERSION}}**
 
-- **Fixed: the top bar sometimes showed `http://127.0.0.1:8789/overlay`** instead of your online link.
-  On some PCs RealLine's window opened before the app had finished starting, so **Copy link** copied
-  that local link and the overlay editor showed default settings. The window now waits for the app,
-  and the editor never saves over your style before it has loaded.
-- **Uninstall from inside the app.** Click **⋯** (top right) → **Uninstall RealLine…**. It works for
-  the installer, the portable exe and the Mac app, and can also delete your sources, overlay style and
-  chat sign-ins. The installer also adds **Uninstall RealLine** to the Start menu.
-- **Reload source works again.** It used to keep loading forever.
-- **TikTok tells you what's wrong.** If TikTok wants you to log in, shows a security check, has comments
-  turned off or the LIVE has ended, the source says so in plain words instead of "Listening" with no
-  messages. For a log-in, click **Open window**, log in, then hide the window.
-- **A chat that can't connect says so.** After 20 seconds it asks you to open its window instead of
-  showing "Connecting…" forever.
-- **Opening RealLine twice brings back the open window** instead of starting a second copy, which could
-  mix up your sources and overlay link.
-- Your overlay link works anywhere: **Copy link** gives `https://realline.netlify.app/?session=…`.
-  No internet? `http://127.0.0.1:8789/overlay` still works in OBS on the same computer.
+- **TikTok chat without logging in.** RealLine now reads TikTok LIVE chat and gifts straight from the
+  live stream's data, so it works logged out and no longer stops at TikTok's sign-up prompts.
+- **Chat pages stay out of sight.** RealLine reads each chat in the background and only asks you to
+  open a chat page when a site really needs you (for example to log in). Open or close it any time
+  from **⋯** on that source.
+- **Keeps reading when minimized.** Windows no longer slows down hidden chat pages, and Macs don't
+  put RealLine to sleep, so chat keeps coming while RealLine is in the background.
+- **TikTok reconnects by itself** if its live connection goes quiet.
+- **About RealLine** in **⋯** (top right): your version, the download page, and a place to report a problem.
+- **New versions announce themselves.** When a new RealLine is out, a note at the top offers the download.
+- Fits small windows, tablets and phones better.
 
 ![1. Add your chat · 2. Style your overlay · 3. Copy link to OBS](https://raw.githubusercontent.com/{{REPO}}/{{TAG}}/docs/how-to.png)
 
@@ -31,19 +25,29 @@
 | Windows | [Installer](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline-setup-{{VERSION}}.exe) ([ZIP](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_win_v{{VERSION}}_installer.zip)) / [Portable](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline-portable.exe) ([ZIP](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_win_v{{VERSION}}_portable.zip)) |
 | macOS (Apple Silicon) | [DMG](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_mac_v{{VERSION}}_arm64.dmg) / [ZIP](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_mac_v{{VERSION}}_arm64.zip) |
 | macOS (Intel) | [DMG](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_mac_v{{VERSION}}_x64.dmg) / [ZIP](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_mac_v{{VERSION}}_x64.zip) |
+| Android | [APK](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_android_v{{VERSION}}_arm64.apk) |
+| iPhone | [IPA](https://github.com/{{REPO}}/releases/download/{{TAG}}/realline_ios_v{{VERSION}}.ipa) (install with Sideloadly or AltStore) |
 
-Windows 10/11 and macOS 11 or newer. Not sure which Mac you have? Apple menu → **About This Mac**:
+Windows 10/11, macOS 11 or newer, and Android 7 or newer. Everything is also on **[realline.netlify.app](https://realline.netlify.app)**. Not sure which Mac you have? Apple menu → **About This Mac**:
 "Apple M…" is Apple Silicon, "Intel" is Intel.
 
 **First launch on a Mac:** macOS blocks apps that aren't notarized by Apple yet. Open RealLine once, then go to
 **System Settings → Privacy & Security** and click **Open Anyway**. You only do this once.
 
+**Android:** open the APK on your phone and allow installing apps from your browser if it asks. Then tap
+**Allow background use** in RealLine so chat keeps coming while your screen is locked.
+
+**iPhone:** the IPA isn't from the App Store, so install it with [Sideloadly](https://sideloadly.io) or
+[AltStore](https://altstore.io) on a computer, signing in with your own Apple ID. With a free Apple ID it
+runs for 7 days, then install it again. iPhone pauses apps you're not looking at, so keep RealLine open
+on screen while you stream: chat stops when you switch apps or lock the phone, and comes back when you return.
+
 **Windows SmartScreen** may say it "protected your PC" because the app isn't code-signed yet. Click
 **More info → Run anyway**.
 
-**Chat says to log in or sign up?** That's the chat site, not RealLine. Click **Show window** on that
-source, log in there (TikTok, Instagram, Facebook, X and Discord may ask), then **Hide window**. RealLine
-remembers the sign-in.
+**Chat says to log in or sign up?** That's the chat site, not RealLine. Click **Open chat page** on that
+source, log in there (Instagram, Facebook, X and Discord may ask; TikTok works without logging in), then
+close the chat page. RealLine remembers the sign-in.
 
 **Uninstalling:** in RealLine click **⋯** → **Uninstall RealLine…**. With the installer you can also use
 **Start → Uninstall RealLine** or **Settings → Apps → Installed apps → RealLine → Uninstall**, and tick

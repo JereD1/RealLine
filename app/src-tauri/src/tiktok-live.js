@@ -140,6 +140,19 @@
 		}).catch(function () {});
 	}
 
+	// During a live TikTok sends data several times a second (joins, likes, viewer counts, and
+	// a heartbeat reply every few seconds). If it goes quiet for 90 seconds after it was flowing,
+	// the connection dropped without the page noticing, so reload to reconnect. If the live has
+	// ended, the reloaded page gets no data and this stays quiet.
+	var lastFrame = 0;
+	setInterval(function () {
+		if (lastFrame && Date.now() - lastFrame > 90000) {
+			lastFrame = 0;
+			console.warn("[realline] TikTok live data stopped; reloading to reconnect");
+			location.reload();
+		}
+	}, 10000);
+
 	try {
 		var desc = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data");
 		Object.defineProperty(MessageEvent.prototype, "data", {
@@ -151,6 +164,7 @@
 					var ws = this.target;
 					if (ws instanceof WebSocket && v instanceof ArrayBuffer && !this.__reallineRead && /\/webcast\/im\//.test(ws.url)) {
 						this.__reallineRead = true; // the page may read .data more than once
+						lastFrame = Date.now();
 						onFrame(v.slice(0));
 					}
 				} catch (e) {}

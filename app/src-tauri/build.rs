@@ -28,6 +28,7 @@ fn main() {
             "uninstall_app",
             "background_status",
             "allow_background",
+            "open_link",
             "ingest",
             "capture_settings",
             "source_ready",

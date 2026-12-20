@@ -1,15 +1,17 @@
 name: Android
 
-# Test builds of the Android app (Phase 1). Runs on every push to the android branch, or by hand
-# from the Actions tab. The APK is attached to the run as "realline-android" (Actions → the run →
-# Artifacts), not published as a release.
+# Builds the Android app. Runs on every push to the android branch (test builds: the APK is
+# attached to the run as "realline-android", under Actions → the run → Artifacts), by hand from the
+# Actions tab, and from build.yml for version tags, which puts the APK on the GitHub Release.
 #
 # Signing: Android only installs signed APKs. If the repository has the secrets
 # ANDROID_KEYSTORE (base64 of a .jks/.p12 file), ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS,
 # the APK is signed with that key. Without them it's signed with a test key kept in the Actions
 # cache; if that cache expires (7 days unused), the next APK can't update the installed one and
-# the old app has to be uninstalled first.
+# the old app has to be uninstalled first. Releases need the secrets: tag builds can't reuse the
+# cached test key, so without them every release would need the old app uninstalled.
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [android]
@@ -145,6 +147,9 @@ jobs:
             KS="$RUNNER_TEMP/release.keystore"; PASS="$KEYSTORE_PASSWORD"; ALIAS="$KEY_ALIAS"
           else
             echo "No signing secrets: using the cached test key."
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              echo "::warning title=Android release signed with a test key::Add the ANDROID_KEYSTORE, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS secrets so each release can update the app already installed on phones."
+            fi
             KS="$HOME/realline-test.p12"; PASS="realline-test"; ALIAS="realline-test"
             if [ ! -f "$KS" ]; then
               keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass "$PASS" -alias "$ALIAS" \

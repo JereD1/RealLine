@@ -213,6 +213,16 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
     }
   }
 
+  /** Opens one of RealLine's web pages (the app only sends its own) in the phone's browser. */
+  @Command
+  fun openLink(invoke: Invoke) {
+    val a = invoke.parseArgs(RelayArgs::class.java)
+    invoke.resolve()
+    onUi {
+      try { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(a.url))) } catch (e: Exception) {}
+    }
+  }
+
   // ---------- views ----------
 
   override fun load(webView: WebView) {
