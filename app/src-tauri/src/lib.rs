@@ -336,6 +336,36 @@ async fn background_status(window: tauri::Window) -> Result<Value, String> {
     Ok(json!({ "allowed": true }))
 }
 
+/// RealLine's own web pages (downloads, help, source code, credits). The About box and the
+/// update notice link to these; nothing else opens.
+const OWN_PAGES: &[&str] = &["https://github.com/JereD1/RealLine", "https://realline.netlify.app", "https://socialstream.ninja"];
+
+/// Opens one of RealLine's own web pages in the person's browser.
+#[tauri::command]
+fn open_link(window: tauri::Window, url: String) -> Result<(), String> {
+    require_main(&window)?;
+    let own = OWN_PAGES.iter().any(|base| {
+        url.strip_prefix(base).is_some_and(|rest| rest.is_empty() || rest.starts_with('/') || rest.starts_with('?'))
+    });
+    if !own || url.contains(char::is_whitespace) {
+        return Err("RealLine only opens its own web pages.".into());
+    }
+    #[cfg(target_os = "android")]
+    android::call("openLink", json!({ "url": url }));
+    #[cfg(windows)]
+    let opened = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn();
+    #[cfg(target_os = "macos")]
+    let opened = std::process::Command::new("open").arg(&url).spawn();
+    #[cfg(all(desktop, not(windows), not(target_os = "macos")))]
+    let opened = std::process::Command::new("xdg-open").arg(&url).spawn();
+    #[cfg(desktop)]
+    opened.map_err(|e| format!("Couldn't open your browser: {e}"))?;
+    #[cfg(target_os = "ios")]
+    return Err("Open this page in Safari.".into());
+    #[allow(unreachable_code)]
+    Ok(())
+}
+
 /// Android: opens the system prompt that lets RealLine run without battery limits.
 #[tauri::command]
 fn allow_background(window: tauri::Window) -> Result<(), String> {
@@ -343,6 +373,22 @@ fn allow_background(window: tauri::Window) -> Result<(), String> {
     #[cfg(target_os = "android")]
     android::call("allowBackground", json!({}));
     Ok(())
+}
+
+/// How a platform is written for people, e.g. in a chat window's title.
+#[cfg(desktop)]
+fn platform_name(id: &str) -> String {
+    match id {
+        "youtube" => "YouTube".into(),
+        "tiktok" => "TikTok".into(),
+        "x" => "X".into(),
+        "instagram" | "instagramlive" => "Instagram".into(),
+        "other" => "Live".into(),
+        _ => {
+            let mut c = id.chars();
+            c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
+        }
+    }
 }
 
 #[cfg(desktop)]
@@ -357,7 +403,7 @@ fn open_source_window(app: &AppHandle, src: &Source) -> Result<(), String> {
     }
     let script = build_init_script(&src.id, &src.url)?;
     let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(url))
-        .title(format!("{} – {}", src.label, src.platform))
+        .title(format!("{} – {} chat · RealLine", src.label, platform_name(&src.platform)))
         .inner_size(460.0, 720.0)
         .visible(src.visible)
         // macOS (14+) otherwise suspends hidden web views after ~5 minutes, which stops capture.
@@ -1195,7 +1241,8 @@ pub fn run() {
             source_ready,
             source_notice,
             background_status,
-            allow_background
+            allow_background,
+            open_link
         ])
         .run(tauri::generate_context!())
         .expect("error while running RealLine");

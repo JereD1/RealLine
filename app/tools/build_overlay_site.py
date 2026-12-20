@@ -5,6 +5,7 @@ Usage:  python app/tools/build_overlay_site.py
 Writes dist/overlay-site/ and dist/overlay-site.zip:
   index.html   the overlay page (app/overlay/overlay.html)
   schema.js    overlay settings and defaults (app/ui/schema.js)
+  logo.png     the RealLine logo, for the page people see when they open the site itself
   icons/       platform icons
 
 Drag the folder onto https://app.netlify.com/drop (or upload it to any https host),
@@ -24,6 +25,7 @@ def main():
     (OUT / "icons").mkdir(parents=True)
     shutil.copyfile(APP / "overlay" / "overlay.html", OUT / "index.html")
     shutil.copyfile(APP / "ui" / "schema.js", OUT / "schema.js")
+    shutil.copyfile(APP / "ui" / "logo.png", OUT / "logo.png")
     for icon in (APP / "overlay" / "icons").glob("*.png"):
         shutil.copyfile(icon, OUT / "icons" / icon.name)
     # Netlify: let OBS and browsers fetch fresh copies after an update.

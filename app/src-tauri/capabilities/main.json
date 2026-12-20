@@ -21,6 +21,7 @@
     "allow-uninstall-info",
     "allow-uninstall-app",
     "allow-background-status",
-    "allow-allow-background"
+    "allow-allow-background",
+    "allow-open-link"
   ]
 }

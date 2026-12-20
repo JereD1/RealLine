@@ -1,13 +1,24 @@
 # RealLine
 
-A lightweight, portable chat capture and overlay app. It reuses Social Stream Ninja's
-chat capture scripts and keeps only two parts: **Sources** (add chat sources) and a
-redesigned **Chat Overlay Editor**. Status & Logs, Event Flow Editor, Remote Camera Feed,
-Stream Deck and Sessions are gone.
+**Free live chat overlay for streamers.** RealLine reads your live chat from TikTok, YouTube,
+Twitch, Kick, Facebook, Instagram, Rumble, X, Discord and more, and shows it on stream in OBS
+(or any streaming app that can show a web page) in the style you pick.
 
-Built with Rust + [Tauri 2](https://tauri.app). It draws its screens with the web engine
-already in the operating system (WebView2 on Windows, WebKit on macOS), so there is no
-bundled browser: on Windows the whole app is one ~7.7 MB `.exe` with no installer.
+**[Download RealLine](https://github.com/JereD1/RealLine/releases/latest)** for Windows and Mac.
+
+- **One app for every platform.** Add your channels and all chat lands in one overlay and one live feed.
+- **TikTok without logging in.** RealLine reads TikTok LIVE chat and gifts straight from the stream.
+- **Style it in seconds.** Pick a look, then change colours, fonts, sizes and animations with a live preview.
+- **One link for OBS.** Copy it once; it works in OBS on any computer and updates live as you edit.
+- **Small and private.** About 8 MB, no account, no ads. Chat goes from RealLine to your overlay
+  peer-to-peer and isn't stored anywhere online.
+- **Free and open source** (GPL-3.0), built on [Social Stream Ninja](https://socialstream.ninja)'s
+  chat capture.
+
+RealLine is a lightweight take on Social Stream Ninja with just two parts: **Sources** (add chat
+sources) and a redesigned **Chat Overlay Editor**. It's built with Rust + [Tauri 2](https://tauri.app)
+and draws its screens with the web engine already in the operating system (WebView2 on Windows,
+WebKit on macOS), so there is no bundled browser: on Windows the whole app is one small `.exe`.
 
 ## Run it
 
@@ -46,9 +57,10 @@ The installer's extra Start menu entry comes from `app/src-tauri/windows/install
 
 ## Use it
 
-1. **Sources** → pick a platform → enter the channel or live link. A small chat window opens;
-   sign in there if the site asks. Hiding that window keeps capturing. Source windows are
-   muted, so a live stream playing in them stays silent.
+1. **Sources** → pick a platform → enter the channel or live link. RealLine opens that chat page
+   out of sight and reads it. If a site needs you to log in, the source says so: click
+   **Open chat page**, log in, then close the page. TikTok works without logging in. Chat pages
+   are muted, so a live stream playing in them stays silent.
 2. **Chat Overlay Editor** → choose a look, then adjust it. **Simple** shows the 8 settings most people
    need; **All settings** shows everything. Changes save automatically and update OBS live.
    Demo messages only show in the preview.
@@ -70,7 +82,7 @@ computer.
 The page is published to Netlify from this repo on every push: `netlify.toml` runs
 `app/tools/build_overlay_site.py`, which puts `app/overlay/overlay.html` (as `index.html`),
 `app/ui/schema.js` and the icons into `dist/overlay-site/`. The address is `ONLINE_OVERLAY`
-in `app/src-tauri/src/main.rs`.
+in `app/src-tauri/src/lib.rs`.
 
 To use your own copy of the page instead: run the script, upload `dist/overlay-site/` to any
 https host, and paste its address in RealLine under OBS help (**?**) → **Host the overlay page
@@ -82,7 +94,9 @@ Status for each source is also readable at `http://127.0.0.1:8789/status`.
 
 | Path | What it is |
 |---|---|
-| `app/src-tauri/src/main.rs` | Rust core: source windows, message relay, local overlay server |
+| `app/src-tauri/src/lib.rs` | Rust core: source windows, message relay, local overlay server (`main.rs` starts it on desktop) |
+| `app/src-tauri/src/tiktok-live.js` | Reads TikTok LIVE chat and gifts from the stream's data, without logging in |
+| `app/src-tauri/android/` | Android: chat pages, background service (built by `.github/workflows/android.yml`) |
 | `app/src-tauri/src/shim.js` | Stand-in for the browser-extension API the capture scripts expect |
 | `app/src-tauri/src/relay.html` | Hidden page that sends overlay traffic to the online overlay |
 | `app/ui/` | Main window (Sources, Chat Overlay Editor). Design rules: `DESIGN.md` |
@@ -138,5 +152,6 @@ python app\tools\sync_capture.py upstream
 
 ## License
 
-Social Stream Ninja is GPL-3.0, and this app includes its capture scripts, so RealLine is
-GPL-3.0 too. If you share the app, share its source under the same license.
+RealLine is free software under the [GNU GPL v3](LICENSE). Social Stream Ninja is GPL-3.0, and
+this app includes its capture scripts, so RealLine is GPL-3.0 too. If you share the app, share
+its source under the same license.

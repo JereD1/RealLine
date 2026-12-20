@@ -9,6 +9,7 @@ name: Build
 #   realline-setup-X.Y.Z.exe         realline_win_vX.Y.Z_installer.zip
 #   realline_mac_vX.Y.Z_arm64.dmg    realline_mac_vX.Y.Z_arm64.zip
 #   realline_mac_vX.Y.Z_x64.dmg      realline_mac_vX.Y.Z_x64.zip
+#   realline_android_vX.Y.Z_arm64.apk  (from android.yml; a release still goes out if it fails)
 on:
   workflow_dispatch:
   push:
@@ -91,10 +92,16 @@ jobs:
           name: realline-windows
           path: dist/*
 
+  android:
+    name: Android
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+
   release:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [macos, windows]
+    # The Windows and Mac builds must succeed; the Android one is added when it does.
+    if: startsWith(github.ref, 'refs/tags/v') && !cancelled() && needs.macos.result == 'success' && needs.windows.result == 'success'
+    needs: [macos, windows, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

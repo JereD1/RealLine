@@ -19,7 +19,7 @@
 			case "background_status": return Promise.resolve({ allowed: !/platform=android/.test(location.search) });
 			case "uninstall_info": return Promise.resolve({ kind: "portable", path: "C:\\Users\\you\\Downloads\\RealLine.exe" });
 			case "uninstall_app": return Promise.resolve();
-			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "dev", obsClients: 0, platform: /platform=android/.test(location.search) ? "android" : "desktop" }, mockLinks()));
+			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.5", obsClients: 0, platform: /platform=android/.test(location.search) ? "android" : "desktop" }, mockLinks()));
 			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
 			case "set_online_base":
 				if (args.url && !/^https:\/\//.test(args.url)) return Promise.reject("The address must start with https:// so OBS and browsers can load it.");
@@ -227,7 +227,14 @@
 			? "Copy your overlay link. It's a web page that works in OBS on any computer, and in other streaming apps that can show a web page."
 			: "Copy your overlay link. It works in OBS on this computer. To use OBS on another computer, set an overlay web address below.";
 		$("obs-private").hidden = !online;
-		$("local-link").hidden = !online;
+		// The offline link only works in OBS on the same device, so phones don't offer it.
+		var phone = info.platform === "android" || info.platform === "ios";
+		$("local-link").hidden = !online || phone;
+		$("obs-step5").textContent = info.platform === "android"
+			? "Keep RealLine running while you stream. You can switch apps or lock your phone."
+			: info.platform === "ios"
+				? "Keep RealLine open on screen while you stream."
+				: "Keep RealLine open while you stream. You can minimize it.";
 		$("online-setup").open = !online;
 		$("online-base").value = links.onlineBase || "";
 	}
@@ -254,13 +261,61 @@
 			}).catch(toastErr);
 		});
 	});
+	// ---------------- about, links and updates ----------------
+	// Opens one of RealLine's web pages in the browser. Where that isn't possible (iPhone),
+	// the link is copied instead.
+	function openLink(url) {
+		invoke("open_link", { url: url }).catch(function () { copyText(url, "Link copied. Paste it into your browser."); });
+	}
+	document.querySelectorAll("[data-link]").forEach(function (b) {
+		b.addEventListener("click", function () { openLink(b.dataset.link); });
+	});
+	function openAbout() {
+		$("about-version").textContent = "Version " + (info.version || "");
+		$("about-updates").hidden = info.platform !== "desktop";
+		$("about-dialog").showModal();
+	}
+
+	// Computers: once a day, ask GitHub for the newest release and offer it if it's newer.
+	var RELEASES = "https://github.com/JereD1/RealLine/releases/latest";
+	function newerThan(a, b) {
+		var x = a.split("."), y = b.split(".");
+		for (var i = 0; i < 3; i++) if ((+x[i] || 0) !== (+y[i] || 0)) return (+x[i] || 0) > (+y[i] || 0);
+		return false;
+	}
+	function offerUpdate(tag) {
+		var v = String(tag || "").replace(/^v/i, "");
+		if (!/^\d+\.\d+\.\d+$/.test(v) || !newerThan(v, info.version) || store("updateHidden") === v) return;
+		$("update-text").textContent = "RealLine " + v + " is out, with fixes and improvements.";
+		$("update-note").dataset.version = v;
+		$("update-note").hidden = false;
+	}
+	function checkUpdate() {
+		if (info.platform !== "desktop" || !/^\d+\.\d+\.\d+$/.test(info.version || "")) return;
+		var checked = +store("updateChecked") || 0;
+		if (Date.now() - checked < 864e5) return offerUpdate(store("latest"));
+		fetch("https://api.github.com/repos/JereD1/RealLine/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+			.then(function (r) { return r.ok ? r.json() : null; })
+			.then(function (d) {
+				if (!d || !d.tag_name) return;
+				store("updateChecked", String(Date.now()));
+				store("latest", d.tag_name);
+				offerUpdate(d.tag_name);
+			})
+			.catch(function () {});
+	}
+	$("update-get").addEventListener("click", function () { openLink(RELEASES); });
+	$("update-later").addEventListener("click", function () {
+		store("updateHidden", $("update-note").dataset.version || "");
+		$("update-note").hidden = true;
+	});
+
 	// ---------------- uninstall ----------------
 	var uninstall = null;
 	invoke("uninstall_info").then(function (u) { uninstall = u; }).catch(function () {});
 	$("app-more").addEventListener("click", function () {
-		var items = [];
-		if (uninstall && uninstall.kind !== "other") items.push({ label: "Uninstall RealLine…", icon: "trash", danger: true, run: openUninstall });
-		if (!items.length) items.push({ label: "Version " + (info.version || ""), run: function () {} });
+		var items = [{ label: "About RealLine", icon: "help", run: openAbout }];
+		if (uninstall && uninstall.kind !== "other") items.push("-", { label: "Uninstall RealLine…", icon: "trash", danger: true, run: openUninstall });
 		openMenu($("app-more"), items);
 	});
 	function openUninstall() {
@@ -1044,6 +1099,7 @@
 		document.body.classList.toggle("android", i.platform === "android");
 		if (i.platform === "android") checkBackground();
 		showLinks(i);
+		checkUpdate();
 		setObs(i.obsClients);
 		document.querySelectorAll("img[data-icon]").forEach(function (img) { img.src = iconUrl(img.dataset.icon); });
 		return invoke("get_overlay_config");

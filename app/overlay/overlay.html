@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Chat overlay</title>
+<meta name="description" content="RealLine is a free app that reads your live chat from TikTok, YouTube, Twitch, Kick and more, and shows it in OBS as a chat overlay.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link id="fontlink" rel="stylesheet" href="">
 <style>
@@ -89,12 +90,66 @@
 	@keyframes out-slide { to { opacity: 0; transform: translateX(-60px); } }
 	#status { position: fixed; top: 6px; left: 6px; font: 12px system-ui; color: #fff; background: rgba(200,40,60,.85); padding: 3px 8px; border-radius: 6px; display: none; }
 	body.preview #status.show, body.browser #status.show { display: block; }
+
+	/* Someone opening the site itself (no session code) sees what RealLine is and where to get it. */
+	#home { display: none; }
+	body.home { overflow: auto; background: #0b0b0d; }
+	body.home #wrap { display: none; }
+	body.home #home {
+		display: flex; min-height: 100%; box-sizing: border-box; padding: 32px 20px;
+		align-items: center; justify-content: center; text-align: center;
+		color: #ededf0; font: 400 16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+	}
+	.home-card { width: 100%; max-width: 560px; }
+	.home-card img.logo { width: 76px; height: 76px; }
+	.home-card h1 { font-size: 30px; line-height: 1.2; margin: 14px 0 8px; font-weight: 700; }
+	.home-card p { color: #a1a1aa; margin: 0 0 24px; }
+	.home-card a { color: #a5b4fc; }
+	.home-dl { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; background: #4f46e5; color: #fff !important; font-weight: 600; text-decoration: none; padding: 12px 26px; border-radius: 10px; }
+	.home-dl small { font-weight: 400; font-size: 13px; opacity: .85; }
+	.home-dl:hover { background: #4338ca; }
+	a:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
+	.home-version { display: block; margin-top: 10px; font-size: 13px; color: #8a8a94; }
+	.dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 28px; text-align: left; }
+	.dl-box { background: #16161a; border: 1px solid #232328; border-radius: 12px; padding: 14px 16px; }
+	.dl-box h2 { font-size: 15px; margin: 0 0 8px; font-weight: 600; color: #ededf0; }
+	.dl-box ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+	.dl-box li a, .dl-box li span { font-size: 14px; }
+	.dl-box li span { color: #8a8a94; }
+	.dl-box .note { font-size: 12px; line-height: 1.45; color: #8a8a94; margin: 8px 0 0; }
+	.home-card .home-small { font-size: 14px; margin: 28px 0 0; color: #8a8a94; }
 </style>
 <style id="custom"></style>
 </head>
 <body>
 <div id="wrap"><div id="chat"></div></div>
 <div id="status">Not connected to the app</div>
+<div id="home">
+	<main class="home-card">
+		<img class="logo" src="logo.png" alt="">
+		<h1>RealLine</h1>
+		<p>A free app that reads your live chat from TikTok, YouTube, Twitch, Kick and more, and shows it on stream as a chat overlay in OBS.</p>
+		<a class="home-dl" id="dl-main" href="https://github.com/JereD1/RealLine/releases/latest">Download RealLine for free<small id="dl-main-for"></small></a>
+		<span class="home-version" id="dl-version"></span>
+		<div class="dl-grid" aria-label="All downloads">
+			<section class="dl-box"><h2>Windows 10 and 11</h2><ul>
+				<li><a data-asset="setup" href="https://github.com/JereD1/RealLine/releases/latest">Installer (.exe)</a></li>
+				<li><a data-asset="portable" href="https://github.com/JereD1/RealLine/releases/latest">Portable (.exe, no install)</a></li>
+			</ul><p class="note">If Windows says it protected your PC, click More info, then Run anyway.</p></section>
+			<section class="dl-box"><h2>Mac (macOS 11 or newer)</h2><ul>
+				<li><a data-asset="mac-arm" href="https://github.com/JereD1/RealLine/releases/latest">Apple Silicon (M1 and newer)</a></li>
+				<li><a data-asset="mac-intel" href="https://github.com/JereD1/RealLine/releases/latest">Intel</a></li>
+			</ul><p class="note">First launch: open it once, then System Settings, Privacy &amp; Security, Open Anyway.</p></section>
+			<section class="dl-box"><h2>Android</h2><ul>
+				<li><a data-asset="android" data-soon href="https://github.com/JereD1/RealLine/releases/latest">Android app (.apk)</a></li>
+			</ul><p class="note">Open the file on your phone and allow installing apps from your browser if asked.</p></section>
+			<section class="dl-box"><h2>iPhone</h2><ul>
+				<li><a data-asset="ios" data-soon href="https://github.com/JereD1/RealLine/releases/latest">iPhone app (.ipa)</a></li>
+			</ul><p class="note">Installs with Sideloadly or AltStore.</p></section>
+		</div>
+		<p class="home-small">Already use RealLine? Your overlay link is in the app: click <strong>Copy link</strong> and paste it into a Browser source in OBS. <a href="https://github.com/JereD1/RealLine/releases/latest">All releases</a> · <a href="https://github.com/JereD1/RealLine">Source code</a></p>
+	</main>
+</div>
 <script src="schema.js"></script>
 <script>
 (function () {
@@ -377,6 +432,11 @@
 	function connect() {
 		if (session) return connectOnline();
 		if (location.protocol === "https:") {
+			if (!window.obsstudio && !preview) {
+				document.body.classList.add("home");
+				document.title = "RealLine: free live chat overlay for streamers";
+				return;
+			}
 			statusEl.textContent = "This link is missing its session code. Copy the overlay link from RealLine again.";
 			statusEl.classList.add("show");
 			return;
@@ -388,6 +448,57 @@
 	}
 	applyConfig({});
 	connect();
+})();
+</script>
+<script>
+// The download page: point every button straight at the file in the newest GitHub release.
+// Until that answers (or if it can't), the buttons open the release page instead.
+(function () {
+	if (!document.body.classList.contains("home")) return;
+	var MATCH = {
+		setup: /-setup-[\d.]+\.exe$/i,
+		portable: /portable\.exe$/i,
+		"mac-arm": /_mac_v[\d.]+_arm64\.dmg$/i,
+		"mac-intel": /_mac_v[\d.]+_x64\.dmg$/i,
+		android: /\.apk$/i,
+		ios: /\.ipa$/i
+	};
+	var LABEL = {
+		setup: "for Windows", portable: "for Windows", "mac-arm": "for Mac (Apple Silicon)",
+		"mac-intel": "for Mac (Intel)", android: "for Android", ios: "for iPhone"
+	};
+	var ua = navigator.userAgent, platform = navigator.userAgentData && navigator.userAgentData.platform || navigator.platform || "";
+	var mine = /Android/i.test(ua) ? "android"
+		: /iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1) ? "ios"
+		: /Mac/i.test(platform) ? "mac-arm"
+		: /Win/i.test(platform) ? "setup" : null;
+	var main = document.getElementById("dl-main"), mainFor = document.getElementById("dl-main-for");
+	if (mine) mainFor.textContent = LABEL[mine];
+
+	fetch("https://api.github.com/repos/JereD1/RealLine/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+		.then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+		.then(function (rel) {
+			var found = {};
+			(rel.assets || []).forEach(function (a) {
+				Object.keys(MATCH).forEach(function (k) { if (!found[k] && MATCH[k].test(a.name)) found[k] = a.browser_download_url; });
+			});
+			document.querySelectorAll("a[data-asset]").forEach(function (a) {
+				var url = found[a.dataset.asset];
+				if (url) { a.href = url; return; }
+				if (a.hasAttribute("data-soon")) {
+					var soon = document.createElement("span");
+					soon.textContent = a.textContent + ": coming soon";
+					var note = a.closest(".dl-box").querySelector(".note");
+					if (note) note.hidden = true;
+					a.replaceWith(soon);
+				}
+			});
+			if (mine && found[mine]) main.href = found[mine];
+			else if (mine === "android" || mine === "ios") mainFor.textContent = "for Windows and Mac";
+			var v = String(rel.tag_name || "").replace(/^v/i, "");
+			if (v) document.getElementById("dl-version").textContent = "Version " + v;
+		})
+		.catch(function () {});
 })();
 </script>
 </body>
