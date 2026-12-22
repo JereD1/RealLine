@@ -4,6 +4,7 @@ fn main() {
     println!("cargo:rerun-if-changed=src/shim.js");
     println!("cargo:rerun-if-changed=src/relay.html");
     println!("cargo:rerun-if-changed=src/tiktok-live.js");
+    println!("cargo:rerun-if-changed=src/youtube-channel.js");
     println!("cargo:rerun-if-changed=src/mobile-bridge.js");
     println!("cargo:rerun-if-changed=../ui");
 
@@ -29,6 +30,9 @@ fn main() {
             "background_status",
             "allow_background",
             "open_link",
+            "tiktok_account",
+            "tiktok_login",
+            "tiktok_logout",
             "ingest",
             "capture_settings",
             "source_ready",

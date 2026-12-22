@@ -107,7 +107,9 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
   private var behind: FrameLayout? = null
   private var sheet: LinearLayout? = null
   private var sheetTitle: TextView? = null
+  private var sheetHint: TextView? = null
   private var sheetProgress: ProgressBar? = null
+  private var loginId = ""
   private var askedNotifications = false
   private var sheetBody: FrameLayout? = null
   private var back: OnBackPressedCallback? = null
@@ -211,6 +213,37 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
         try { activity.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (e2: Exception) {}
       }
     }
+  }
+
+  /** Whether there is a TikTok login. The cookie itself never leaves this code. */
+  @Command
+  fun tiktokAccount(invoke: Invoke) {
+    val ret = app.tauri.plugin.JSObject()
+    ret.put("loggedIn", tiktokLoggedIn())
+    invoke.resolve(ret)
+  }
+
+  /** Opens TikTok's own login page over the app; it closes by itself after the login. */
+  @Command
+  fun tiktokLogin(invoke: Invoke) {
+    val a = invoke.parseArgs(OpenArgs::class.java)
+    invoke.resolve()
+    onUi { openLogin(a) }
+  }
+
+  /** Forgets the TikTok login: every tiktok.com cookie gets an end date in the past. */
+  @Command
+  fun tiktokLogout(invoke: Invoke) {
+    val cookies = CookieManager.getInstance()
+    val names = (cookies.getCookie(TIKTOK) ?: "").split(";").map { it.substringBefore("=").trim() }.filter { it.isNotEmpty() }
+    val gone = "Max-Age=0; Path=/; Secure"
+    names.forEach {
+      cookies.setCookie(TIKTOK, "$it=; $gone")
+      cookies.setCookie(TIKTOK, "$it=; Domain=.tiktok.com; $gone")
+      cookies.setCookie(TIKTOK, "$it=; Domain=.www.tiktok.com; $gone")
+    }
+    cookies.flush()
+    invoke.resolve()
   }
 
   /** Opens one of RealLine's web pages (the app only sends its own) in the phone's browser. */
@@ -334,6 +367,7 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
     r.addView(s, ViewGroup.LayoutParams(MATCH, MATCH))
     sheet = s
     sheetTitle = title
+    sheetHint = hint
     sheetBody = body
     sheetProgress = progress
 
@@ -380,6 +414,56 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
     if (a.visible) showSource(a.id)
   }
 
+  private fun tiktokLoggedIn(): Boolean =
+    (CookieManager.getInstance().getCookie(TIKTOK) ?: "").split(";").any {
+      val c = it.trim()
+      c.startsWith("sessionid=") && c.length > "sessionid=".length
+    }
+
+  /** The login page is a plain web view: no RealLine script and no bridge to the app. */
+  private fun openLogin(a: OpenArgs) {
+    if (views.containsKey(a.id)) {
+      showSource(a.id)
+      return
+    }
+    val wv = makeWebView(true)
+    wv.webViewClient = object : WebViewClient() {
+      override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        val scheme = request.url.scheme ?: return true
+        return scheme != "http" && scheme != "https"
+      }
+    }
+    behind?.addView(wv, 0, ViewGroup.LayoutParams(MATCH, MATCH))
+    views[a.id] = wv
+    titles[a.id] = a.title
+    loginId = a.id
+    wv.loadUrl(a.url)
+    showSource(a.id)
+    watchLogin(wv)
+  }
+
+  private fun watchLogin(wv: WebView) {
+    ui.postDelayed({
+      if (views[loginId] === wv) {
+        // Once logged in, give TikTok a moment to finish saving it.
+        if (tiktokLoggedIn()) ui.postDelayed({ if (views[loginId] === wv) hideSource(true) }, 1500)
+        else watchLogin(wv)
+      }
+    }, 1000)
+  }
+
+  /** The login page was put away: drop it and tell the app whether there is a login now. */
+  private fun closeLogin(id: String) {
+    val wv = views.remove(id) ?: return
+    titles.remove(id)
+    loginId = ""
+    (wv.parent as? ViewGroup)?.removeView(wv)
+    wv.destroy()
+    CookieManager.getInstance().flush()
+    val loggedIn = tiktokLoggedIn()
+    io.execute { post(id, "tiktok_account", "{\"loggedIn\":$loggedIn}") }
+  }
+
   private fun showSource(id: String) {
     val wv = views[id] ?: return
     val s = sheet ?: return
@@ -388,6 +472,7 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
     (wv.parent as? ViewGroup)?.removeView(wv)
     sheetBody?.addView(wv, ViewGroup.LayoutParams(MATCH, MATCH))
     sheetTitle?.text = titles[id] ?: ""
+    sheetHint?.text = if (id == loginId) "This is TikTok's page. It closes when you're logged in" else "Log in or finish the check, then tap Done"
     shownId = id
     s.visibility = View.VISIBLE
     s.bringToFront()
@@ -408,6 +493,10 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
     shownId = null
     s.visibility = View.GONE
     back?.isEnabled = false
+    if (id == loginId) {
+      closeLogin(id)
+      return
+    }
     if (tell) {
       io.execute { post(id, "set_visible", "{\"visible\":false}") }
     }
@@ -497,6 +586,7 @@ class CapturePlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   companion object {
+    private const val TIKTOK = "https://www.tiktok.com/"
     private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
     // RealLine's colours (app/ui/style.css)
     private val SURFACE = Color.rgb(0x11, 0x11, 0x14)

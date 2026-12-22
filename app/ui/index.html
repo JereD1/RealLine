@@ -65,12 +65,17 @@
 			<p class="banner ios-only" id="ios-note"><span>Keep RealLine open on screen while you stream: iPhone pauses it soon after you switch apps or lock the phone, and chat stops until you come back.</span></p>
 			<section aria-labelledby="add-h">
 				<h2 id="add-h">Add a source</h2>
-				<p class="sub">Pick where you stream. RealLine opens its chat page out of sight and reads new messages from it. TikTok works without logging in for about 15 minutes of LIVE a day; log in on its chat page for longer.</p>
+				<p class="sub">Pick where you stream. RealLine opens its chat page out of sight and reads new messages from it.</p>
 				<div id="platforms" class="platforms"></div>
 			</section>
 			<section aria-labelledby="list-h">
 				<div class="row between list-head">
 					<h2 id="list-h">Your sources</h2>
+				</div>
+				<div class="banner tiktok-account" id="tiktok-account" hidden>
+					<span id="tiktok-text" class="grow"></span>
+					<button class="btn sm" id="tiktok-login" type="button">Log in to TikTok</button>
+					<button class="btn ghost sm" id="tiktok-logout" type="button">Log out</button>
 				</div>
 				<ul id="source-list" class="source-list" aria-labelledby="list-h" hidden></ul>
 				<p id="no-sources" class="empty">No sources yet. Pick a platform above to start reading chat.</p>
@@ -173,6 +178,10 @@
 		<p class="hint" id="add-hint"></p>
 		<p class="error" id="add-error" role="alert"></p>
 		<p class="opens" id="add-opens" hidden></p>
+		<div class="banner" id="add-tiktok" hidden>
+			<span class="grow">Without a login, TikTok stops chat after about 15 minutes a day.</span>
+			<button type="button" class="btn secondary sm" id="add-tiktok-login">Log in to TikTok</button>
+		</div>
 		<label for="add-name">Name in RealLine <span class="optional">(optional)</span></label>
 		<input id="add-name" autocomplete="off">
 		<div class="dialog-actions">

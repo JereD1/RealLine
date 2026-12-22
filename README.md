@@ -7,8 +7,9 @@ Twitch, Kick, Facebook, Instagram, Rumble, X, Discord and more, and shows it on 
 **[Download RealLine](https://github.com/JereD1/RealLine/releases/latest)** for Windows and Mac.
 
 - **One app for every platform.** Add your channels and all chat lands in one overlay and one live feed.
-- **TikTok without logging in.** RealLine reads TikTok LIVE chat and gifts straight from the stream.
-  TikTok allows logged-out viewers about 15 minutes of LIVE a day; log in once on the chat page for longer.
+- **TikTok LIVE chat and gifts**, read straight from the stream. Click **Log in to TikTok** once on TikTok's
+  own page; without a login, TikTok allows about 15 minutes of LIVE a day.
+- **YouTube by channel name.** Add your channel once and RealLine finds each new live stream by itself.
 - **Style it in seconds.** Pick a look, then change colours, fonts, sizes and animations with a live preview.
 - **One link for OBS.** Copy it once; it works in OBS on any computer and updates live as you edit.
 - **Small and private.** About 8 MB, no account, no ads. Chat goes from RealLine to your overlay
@@ -60,8 +61,9 @@ The installer's extra Start menu entry comes from `app/src-tauri/windows/install
 
 1. **Sources** → pick a platform → enter the channel or live link. RealLine opens that chat page
    out of sight and reads it. If a site needs you to log in, the source says so: click
-   **Open chat page**, log in, then close the page. TikTok works without logging in for about 15 minutes a day. Chat pages
-   are muted, so a live stream playing in them stays silent.
+   **Open chat page**, log in, then close the page. For TikTok, click **Log in to TikTok**:
+   TikTok's own login page opens and closes by itself when you're done. For YouTube, type the channel name
+   or @handle; RealLine waits until the channel goes live. Chat pages are muted, so a live stream playing in them stays silent.
 2. **Chat Overlay Editor** → choose a look, then adjust it. **Simple** shows the 8 settings most people
    need; **All settings** shows everything. Changes save automatically and update OBS live.
    Demo messages only show in the preview.
@@ -96,7 +98,8 @@ Status for each source is also readable at `http://127.0.0.1:8789/status`.
 | Path | What it is |
 |---|---|
 | `app/src-tauri/src/lib.rs` | Rust core: source windows, message relay, local overlay server (`main.rs` starts it on desktop) |
-| `app/src-tauri/src/tiktok-live.js` | Reads TikTok LIVE chat and gifts from the stream's data, without logging in |
+| `app/src-tauri/src/tiktok-live.js` | Reads TikTok LIVE chat and gifts from the stream's data |
+| `app/src-tauri/src/youtube-channel.js` | Finds what a YouTube channel is streaming and opens that stream's chat |
 | `app/src-tauri/android/` | Android: chat pages, background service (built by `.github/workflows/android.yml`) |
 | `app/src-tauri/src/shim.js` | Stand-in for the browser-extension API the capture scripts expect |
 | `app/src-tauri/src/relay.html` | Hidden page that sends overlay traffic to the online overlay |

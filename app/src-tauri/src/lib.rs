@@ -27,8 +27,10 @@ use tokio_stream::wrappers::BroadcastStream;
 static CAPTURE: Dir = include_dir!("$CARGO_MANIFEST_DIR/../capture");
 static OVERLAY: Dir = include_dir!("$CARGO_MANIFEST_DIR/../overlay");
 const SHIM: &str = include_str!("shim.js");
-/// Reads TikTok chat from the page's live data, so no TikTok login is needed.
+/// Reads TikTok chat from the page's live data, logged in or not.
 const TIKTOK_LIVE: &str = include_str!("tiktok-live.js");
+/// Finds what a YouTube channel is streaming and opens that stream's chat.
+const YOUTUBE_CHANNEL: &str = include_str!("youtube-channel.js");
 const SCHEMA_JS: &str = include_str!("../../ui/schema.js");
 const RELAY_HTML: &str = include_str!("relay.html");
 /// Built-in address of the online overlay page, published to Netlify from app/overlay by
@@ -237,6 +239,10 @@ fn build_init_script(source_id: &str, url: &str) -> Result<String, String> {
     let mut script = SHIM
         .replacen("__SOURCE_ID__", &id_json, 1)
         .replacen("__ENTRIES__", &format!("[\n{}\n]", parts.join(",\n")), 1);
+    if let Some(channel) = youtube_channel(&parsed) {
+        let find = YOUTUBE_CHANNEL.replacen("__SOURCE_ID__", &id_json, 1).replacen("__CHANNEL__", &channel.to_string(), 1);
+        script = format!("{find}\n;\n{script}");
+    }
     if host == "tiktok.com" || host.ends_with(".tiktok.com") {
         script.push_str("\n;\n");
         script.push_str(TIKTOK_LIVE);
@@ -244,20 +250,49 @@ fn build_init_script(source_id: &str, url: &str) -> Result<String, String> {
     Ok(script)
 }
 
+/// The channel in a YouTube link, for youtube-channel.js: {"path": "/@name"}, or {"search": name}
+/// for a search link (how the app saves a channel typed by name). None for any other link.
+fn youtube_channel(url: &Url) -> Option<Value> {
+    if !matches!(url.host_str()?, "youtube.com" | "www.youtube.com" | "m.youtube.com") {
+        return None;
+    }
+    if url.path() == "/results" {
+        let name = url.query_pairs().find(|(k, _)| k == "search_query")?.1.trim().to_string();
+        return (!name.is_empty()).then(|| json!({ "search": name }));
+    }
+    let mut parts = url.path_segments()?;
+    let first = parts.next()?;
+    if first.len() > 1 && first.starts_with('@') {
+        return Some(json!({ "path": format!("/{first}") }));
+    }
+    let name = parts.next().filter(|n| !n.is_empty())?;
+    matches!(first, "channel" | "c" | "user").then(|| json!({ "path": format!("/{first}/{name}") }))
+}
+
+/// The page a source's window opens. A YouTube channel starts on an empty YouTube page,
+/// where youtube-channel.js finds the stream's chat; everything else opens its own link.
+fn page_url(link: &str) -> Result<Url, String> {
+    let url: Url = link.parse().map_err(|e| format!("Invalid URL: {e}"))?;
+    if url.scheme() != "https" {
+        return Err("Chat URLs must start with https://".into());
+    }
+    if youtube_channel(&url).is_some() {
+        return Ok(Url::parse("https://www.youtube.com/robots.txt").unwrap());
+    }
+    Ok(url)
+}
+
 /// Phones: the chat page runs in a web view behind the app's screen (android/CapturePlugin.kt,
 /// ios/Sources/CapturePlugin.swift).
 #[cfg(mobile)]
 fn open_source_window(_app: &AppHandle, src: &Source) -> Result<(), String> {
-    let url: Url = src.url.parse().map_err(|e| format!("Invalid URL: {e}"))?;
-    if url.scheme() != "https" {
-        return Err("Chat URLs must start with https://".into());
-    }
+    let url = page_url(&src.url)?;
     let script = format!("{}\n;\n{}", native::BRIDGE, build_init_script(&src.id, &src.url)?);
     native::call(
         "open",
         json!({
             "id": src.id,
-            "url": src.url,
+            "url": url.as_str(),
             "script": script,
             "title": format!("{} – {}", src.label, src.platform),
             "visible": src.visible,
@@ -398,10 +433,7 @@ fn open_source_window(app: &AppHandle, src: &Source) -> Result<(), String> {
     if app.get_webview_window(&label).is_some() {
         return Ok(());
     }
-    let url: Url = src.url.parse().map_err(|e| format!("Invalid URL: {e}"))?;
-    if url.scheme() != "https" {
-        return Err("Chat URLs must start with https://".into());
-    }
+    let url = page_url(&src.url)?;
     let script = build_init_script(&src.id, &src.url)?;
     let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(url))
         .title(format!("{} – {} chat · RealLine", src.label, platform_name(&src.platform)))
@@ -655,20 +687,158 @@ async fn reload_source(app: AppHandle, window: tauri::Window, state: St<'_>, id:
         .find(|s| s.id == id)
         .cloned()
         .ok_or("unknown source")?;
-    state.status.lock().unwrap().remove(&id);
-    // Load the chat page again in the same window. Closing it and opening a new one doesn't
-    // work: the old window is still there for a moment, so no new one was opened.
-    #[cfg(mobile)]
-    native::call("reload", json!({ "id": id, "url": src.url }));
-    #[cfg(not(mobile))]
-    match app.get_webview_window(&format!("src-{id}")) {
-        Some(w) => {
-            let url: Url = src.url.parse().map_err(|e| format!("Invalid URL: {e}"))?;
-            w.navigate(url).map_err(|e| e.to_string())?;
-        }
-        None => open_source_window(&app, &src)?,
-    }
+    load_again(&app, &state, &src)?;
     emit_sources(&app, &state);
+    Ok(())
+}
+
+/// Loads a chat page again in the same window. Closing it and opening a new one doesn't
+/// work: the old window is still there for a moment, so no new one was opened.
+fn load_again(app: &AppHandle, shared: &Shared, src: &Source) -> Result<(), String> {
+    shared.status.lock().unwrap().remove(&src.id);
+    #[cfg(mobile)]
+    {
+        let _ = app;
+        native::call("reload", json!({ "id": src.id, "url": page_url(&src.url)?.as_str() }));
+    }
+    #[cfg(not(mobile))]
+    match app.get_webview_window(&format!("src-{}", src.id)) {
+        Some(w) => {
+            w.navigate(page_url(&src.url)?).map_err(|e| e.to_string())?;
+        }
+        None => open_source_window(app, src)?,
+    }
+    Ok(())
+}
+
+// ---------- TikTok account ----------
+//
+// TikTok lets logged-out viewers watch about 15 minutes of LIVE a day. Logging in happens on
+// TikTok's own page, in a window that gets no RealLine script and can't call the app. RealLine
+// never sees the password: it only looks whether TikTok's session cookie is there, the same
+// one its TikTok chat pages use.
+
+const TIKTOK_LOGIN_URL: &str = "https://www.tiktok.com/login";
+/// The login window's label on desktop, and its id in the phones' native plugin.
+const TIKTOK_LOGIN: &str = "tiktok-login";
+
+#[cfg(desktop)]
+fn tiktok_cookies(app: &AppHandle) -> Vec<tauri::webview::Cookie<'static>> {
+    // All RealLine windows share one cookie store. Not on the app's main thread: this waits for it.
+    let cookies = app.get_webview_window("main").and_then(|w| w.cookies().ok()).unwrap_or_default();
+    cookies.into_iter().filter(|c| c.domain().is_some_and(|d| d == "tiktok.com" || d.ends_with(".tiktok.com"))).collect()
+}
+
+fn tiktok_logged_in(app: &AppHandle) -> bool {
+    #[cfg(desktop)]
+    return tiktok_cookies(app).iter().any(|c| c.name() == "sessionid" && !c.value().is_empty());
+    #[cfg(mobile)]
+    {
+        let _ = app;
+        native::ask("tiktokAccount", json!({})).is_ok_and(|r| r["loggedIn"].as_bool().unwrap_or(false))
+    }
+}
+
+/// Removes TikTok's cookies. False if the login is still there after that.
+fn forget_tiktok_login(app: &AppHandle) -> bool {
+    #[cfg(desktop)]
+    if let Some(main) = app.get_webview_window("main") {
+        for mut c in tiktok_cookies(app) {
+            // Reading a cookie's domain drops the dot that marks "and its subdomains", and
+            // without it the browser finds nothing to delete. Try both.
+            let _ = main.delete_cookie(c.clone());
+            if let Some(domain) = c.domain().map(|d| format!("..{d}")) {
+                c.set_domain(domain);
+                let _ = main.delete_cookie(c);
+            }
+        }
+    }
+    #[cfg(mobile)]
+    {
+        let _ = app;
+        let _ = native::ask("tiktokLogout", json!({}));
+    }
+    // The browser deletes cookies in its own time, so give it a moment.
+    (0..15).any(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        !tiktok_logged_in(app)
+    })
+}
+
+/// Loads TikTok chat pages again, so they use the account (or stop using it), and tells the app.
+fn tiktok_account_changed(app: &AppHandle, shared: &Shared, logged_in: bool) {
+    let sources: Vec<Source> = shared.saved.lock().unwrap().sources.iter().filter(|s| s.platform == "tiktok").cloned().collect();
+    for src in &sources {
+        let _ = load_again(app, shared, src);
+    }
+    emit_sources(app, shared);
+    let _ = app.emit_to("main", "tiktok", json!({ "loggedIn": logged_in }));
+}
+
+#[tauri::command]
+async fn tiktok_account(app: AppHandle, window: tauri::Window) -> Result<Value, String> {
+    require_main(&window)?;
+    Ok(json!({ "loggedIn": tiktok_logged_in(&app) }))
+}
+
+/// Opens TikTok's login page. It closes by itself once TikTok has logged the person in.
+#[tauri::command]
+async fn tiktok_login(app: AppHandle, window: tauri::Window, state: St<'_>) -> Result<(), String> {
+    require_main(&window)?;
+    #[cfg(desktop)]
+    if let Some(w) = app.get_webview_window(TIKTOK_LOGIN) {
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+        return Ok(());
+    }
+    // Asked to log in while a login is saved: TikTok no longer accepts it, so start clean.
+    if tiktok_logged_in(&app) {
+        forget_tiktok_login(&app);
+    }
+    #[cfg(mobile)]
+    {
+        let _ = &state;
+        native::call("tiktokLogin", json!({ "id": TIKTOK_LOGIN, "url": TIKTOK_LOGIN_URL, "title": "Log in to TikTok" }));
+    }
+    #[cfg(desktop)]
+    {
+        let url: Url = TIKTOK_LOGIN_URL.parse().map_err(|e| format!("Invalid URL: {e}"))?;
+        let login = WebviewWindowBuilder::new(&app, TIKTOK_LOGIN, WebviewUrl::External(url))
+            .title("Log in to TikTok · RealLine")
+            .inner_size(480.0, 760.0)
+            .center();
+        #[cfg(windows)]
+        let login = login.additional_browser_args(BROWSER_ARGS);
+        let login = login.build().map_err(|e| e.to_string())?;
+        mute(&login);
+        let shared = state.inner().clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            let open = app.get_webview_window(TIKTOK_LOGIN);
+            if tiktok_logged_in(&app) {
+                if let Some(w) = open {
+                    // Let TikTok finish saving the login first.
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    let _ = w.destroy();
+                }
+                tiktok_account_changed(&app, &shared, true);
+                return;
+            }
+            if open.is_none() {
+                return;
+            }
+        });
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn tiktok_logout(app: AppHandle, window: tauri::Window, state: St<'_>) -> Result<(), String> {
+    require_main(&window)?;
+    if !forget_tiktok_login(&app) {
+        return Err("Couldn't log out of TikTok. Try again.".into());
+    }
+    tiktok_account_changed(&app, &state, false);
     Ok(())
 }
 
@@ -818,6 +988,14 @@ async fn bridge(AxState(shared): AxState<Arc<Shared>>, headers: axum::http::Head
     let Some(app) = shared.app.get() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
     let source = req["source"].as_str().unwrap_or("").to_string();
     let args = &req["args"];
+    // The TikTok login page was closed. Its id can't come from a chat page: the native code
+    // fills in `source`, and the login page has no bridge.
+    if source == TIKTOK_LOGIN {
+        if req["cmd"] == "tiktok_account" && args["loggedIn"].as_bool().unwrap_or(false) {
+            tiktok_account_changed(app, &shared, true);
+        }
+        return ([(header::CONTENT_TYPE, "application/json")], json!({ "ok": true, "value": null }).to_string()).into_response();
+    }
     let known = shared.saved.lock().unwrap().sources.iter().any(|s| s.id == source);
     let result: Result<Value, String> = if !known {
         Err("unknown source".into())
@@ -1241,7 +1419,10 @@ pub fn run() {
             source_notice,
             background_status,
             allow_background,
-            open_link
+            open_link,
+            tiktok_account,
+            tiktok_login,
+            tiktok_logout
         ])
         .run(tauri::generate_context!())
         .expect("error while running RealLine");

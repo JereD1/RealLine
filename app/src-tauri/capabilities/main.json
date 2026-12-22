@@ -22,6 +22,9 @@
     "allow-uninstall-app",
     "allow-background-status",
     "allow-allow-background",
-    "allow-open-link"
+    "allow-open-link",
+    "allow-tiktok-account",
+    "allow-tiktok-login",
+    "allow-tiktok-logout"
   ]
 }

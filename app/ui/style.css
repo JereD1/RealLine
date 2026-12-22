@@ -305,6 +305,13 @@ dialog label.check[hidden] { display: none; }
 .local-link summary { cursor: pointer; color: var(--text-2); font-weight: 600; font-size: 13px; }
 .local-link summary:hover { color: var(--text); }
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r); background: var(--surface-3); color: var(--text-2); font-size: 13px; }
+.banner .grow { flex: 1; min-width: 0; }
+.banner .btn { flex: none; }
+.tiktok-account { margin-bottom: 12px; }
+.tiktok-account.in { padding-top: 6px; padding-bottom: 6px; }
+#tiktok-text { display: flex; align-items: center; gap: 8px; }
+#tiktok-text .i { color: var(--ok); flex: none; }
+#add-tiktok { margin-top: 14px; }
 #obs-dialog-status.ok { background: rgb(74 222 128 / .08); color: var(--ok); }
 #obs-dialog-status.ok .dot { background: var(--ok); }
 
@@ -376,7 +383,7 @@ body.android .android-only { display: flex; }
 	.msg-list { padding: 0 14px; }
 	.platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.source-row { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px 10px; padding: 12px 10px 12px 12px; }
-	#android-note { flex-direction: column; align-items: stretch; }
+	#android-note, #add-tiktok, .tiktok-account:not(.in) { flex-direction: column; align-items: stretch; }
 	/* the preview's controls stay on one line that scrolls sideways */
 	.stage-toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 10px; padding: 8px 10px; scrollbar-width: none; }
 	.stage-toolbar .spacer { display: none; }

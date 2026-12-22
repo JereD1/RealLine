@@ -50,6 +50,12 @@ struct BackgroundArgs: Decodable {
   let count: Int
 }
 
+struct LoginArgs: Decodable {
+  let id: String
+  let url: String
+  let title: String
+}
+
 struct LinkArgs: Decodable {
   let url: String
 }
@@ -91,11 +97,13 @@ class CapturePlugin: Plugin, WKNavigationDelegate, WKUIDelegate {
   private var behind: UIView?
   private var sheet: UIView?
   private var sheetTitle: UILabel?
+  private var sheetHint: UILabel?
   private var sheetBody: UIView?
   private var sheetProgress: UIProgressView?
   private var progressWatch: NSKeyValueObservation?
   private var attachScheduled = false
   private var shownId: String?
+  private var loginId = ""
   private var relayView: WKWebView?
   private var views: [String: WKWebView] = [:]
   private var titles: [String: String] = [:]
@@ -199,6 +207,34 @@ class CapturePlugin: Plugin, WKNavigationDelegate, WKUIDelegate {
 
   @objc public func allowBackground(_ invoke: Invoke) {
     invoke.resolve()
+  }
+
+  /// Whether there is a TikTok login. The cookie itself never leaves this code.
+  @objc public func tiktokAccount(_ invoke: Invoke) {
+    tiktokCookies { cookies in
+      let ret: JsonObject = ["loggedIn": Self.hasLogin(cookies)]
+      invoke.resolve(ret)
+    }
+  }
+
+  /// Opens TikTok's own login page over the app; it closes by itself after the login.
+  @objc public func tiktokLogin(_ invoke: Invoke) throws {
+    let a = try invoke.parseArgs(LoginArgs.self)
+    invoke.resolve()
+    onMain { self.openLogin(a) }
+  }
+
+  /// Forgets the TikTok login.
+  @objc public func tiktokLogout(_ invoke: Invoke) {
+    tiktokCookies { cookies in
+      let store = WKWebsiteDataStore.default().httpCookieStore
+      let left = DispatchGroup()
+      for cookie in cookies {
+        left.enter()
+        store.delete(cookie) { left.leave() }
+      }
+      left.notify(queue: .main) { invoke.resolve() }
+    }
   }
 
   /// Opens a web page in Safari (Rust only sends RealLine's own pages).
@@ -355,6 +391,7 @@ class CapturePlugin: Plugin, WKNavigationDelegate, WKUIDelegate {
     ])
     sheet = s
     sheetTitle = title
+    sheetHint = hint
     sheetBody = body
     sheetProgress = progress
 
@@ -404,6 +441,72 @@ class CapturePlugin: Plugin, WKNavigationDelegate, WKUIDelegate {
     if a.visible { showSource(a.id) }
   }
 
+  private func tiktokCookies(_ done: @escaping ([HTTPCookie]) -> Void) {
+    DispatchQueue.main.async {
+      WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+        done(cookies.filter { $0.domain == "tiktok.com" || $0.domain.hasSuffix(".tiktok.com") })
+      }
+    }
+  }
+
+  private static func hasLogin(_ cookies: [HTTPCookie]) -> Bool {
+    return cookies.contains { $0.name == "sessionid" && !$0.value.isEmpty }
+  }
+
+  /// The login page is a plain web view: no RealLine script and no bridge to the app.
+  private func openLogin(_ a: LoginArgs) {
+    if views[a.id] != nil {
+      showSource(a.id)
+      return
+    }
+    guard let behind = behind, let url = URL(string: a.url) else { return }
+    let config = makeConfig()
+    config.defaultWebpagePreferences.preferredContentMode = .desktop
+    let wv = WKWebView(frame: behind.bounds, configuration: config)
+    wv.customUserAgent = Self.desktopAgent
+    wv.navigationDelegate = self
+    wv.uiDelegate = self
+    wv.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    behind.insertSubview(wv, at: 0)
+    views[a.id] = wv
+    titles[a.id] = a.title
+    loginId = a.id
+    wv.load(URLRequest(url: url))
+    showSource(a.id)
+    watchLogin(wv)
+  }
+
+  private func watchLogin(_ wv: WKWebView) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self, weak wv] in
+      guard let self = self, let wv = wv, self.views[self.loginId] === wv else { return }
+      self.tiktokCookies { cookies in
+        guard self.views[self.loginId] === wv else { return }
+        guard Self.hasLogin(cookies) else {
+          self.watchLogin(wv)
+          return
+        }
+        // Give TikTok a moment to finish saving the login.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+          if self.views[self.loginId] === wv { self.hideSource(tell: true) }
+        }
+      }
+    }
+  }
+
+  /// The login page was put away: drop it and tell the app whether there is a login now.
+  private func closeLogin(_ id: String) {
+    guard let wv = views.removeValue(forKey: id) else { return }
+    titles.removeValue(forKey: id)
+    loginId = ""
+    wv.stopLoading()
+    wv.navigationDelegate = nil
+    wv.uiDelegate = nil
+    wv.removeFromSuperview()
+    tiktokCookies { cookies in
+      self.post(source: id, cmd: "tiktok_account", args: "{\"loggedIn\":\(Self.hasLogin(cookies))}", done: nil)
+    }
+  }
+
   private func showSource(_ id: String) {
     guard let wv = views[id], let s = sheet, let body = sheetBody, shownId != id else { return }
     if shownId != nil { hideSource(tell: true) }
@@ -417,6 +520,7 @@ class CapturePlugin: Plugin, WKNavigationDelegate, WKUIDelegate {
       wv.bottomAnchor.constraint(equalTo: body.bottomAnchor),
     ])
     sheetTitle?.text = titles[id] ?? ""
+    sheetHint?.text = id == loginId ? "This is TikTok's page. It closes when you're logged in" : "Log in or finish the check, then tap Done"
     shownId = id
     s.isHidden = false
     host?.bringSubviewToFront(s)
@@ -447,6 +551,10 @@ class CapturePlugin: Plugin, WKNavigationDelegate, WKUIDelegate {
     shownId = nil
     s.isHidden = true
     sheetProgress?.alpha = 0
+    if id == loginId {
+      closeLogin(id)
+      return
+    }
     if tell {
       post(source: id, cmd: "set_visible", args: "{\"visible\":false}", done: nil)
     }

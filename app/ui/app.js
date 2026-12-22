@@ -19,7 +19,10 @@
 			case "background_status": return Promise.resolve({ allowed: !/platform=android/.test(location.search) });
 			case "uninstall_info": return Promise.resolve({ kind: "portable", path: "C:\\Users\\you\\Downloads\\RealLine.exe" });
 			case "uninstall_app": return Promise.resolve();
-			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.8", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
+			case "tiktok_account": return Promise.resolve({ loggedIn: !!mockState.tiktok });
+			case "tiktok_login": setTimeout(function () { mockState.tiktok = true; emitLocal("tiktok", { loggedIn: true }); }, 1500); return Promise.resolve();
+			case "tiktok_logout": mockState.tiktok = false; emitLocal("tiktok", { loggedIn: false }); return Promise.resolve();
+			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.9", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
 			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
 			case "set_online_base":
 				if (args.url && !/^https:\/\//.test(args.url)) return Promise.reject("The address must start with https:// so OBS and browsers can load it.");
@@ -386,14 +389,21 @@
 				if (!/^[a-z0-9_]{2,25}$/i.test(c)) throw new Error("That isn't a Twitch channel name. Names use only letters, numbers and underscores.");
 				return "https://www.twitch.tv/popout/" + c.toLowerCase() + "/chat?popout=";
 			} },
-		{ id: "youtube", name: "YouTube", ask: "Live stream link", label: "Live stream link", placeholder: "https://www.youtube.com/watch?v=…",
-			hint: "Open your live or scheduled stream on YouTube and copy the link from the address bar. Your channel link won't work.",
+		{ id: "youtube", name: "YouTube", ask: "Name or live link", label: "Channel name or live link", placeholder: "@LofiGirl",
+			hint: "Type the channel's name or @handle and RealLine finds its live stream, now and next time it goes live. The link of one stream works too.",
 			url: function (v) {
 				v = String(v || "").trim();
-				if (!v) throw new Error("Paste the link of your live stream.");
-				var m = /(?:v=|youtu\.be\/|\/live\/|\/shorts\/|\/embed\/)([A-Za-z0-9_-]{11})/.exec(v) || /^([A-Za-z0-9_-]{11})$/.exec(v);
-				if (!m) throw new Error("That link has no video in it. Open the live stream itself (not your channel page) and copy its link.");
-				return "https://www.youtube.com/live_chat?is_popout=1&v=" + m[1];
+				if (!v) throw new Error("Enter the YouTube channel name.");
+				var link = /^https?:\/\/|^(www\.|m\.)?youtube\.com\/|^youtu\.be\//i.test(v);
+				var m = link && /(?:[?&]v=|youtu\.be\/|\/live\/|\/shorts\/|\/embed\/)([A-Za-z0-9_-]{11})/.exec(v);
+				if (m) return "https://www.youtube.com/live_chat?is_popout=1&v=" + m[1];
+				if (link) {
+					m = /^(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/(@[^\/?#]+|(?:channel|c|user)\/[^\/?#]+)/i.exec(v);
+					if (!m) throw new Error("That link has no channel or live stream in it. Type the channel name instead.");
+					return "https://www.youtube.com/" + m[1] + "/live";
+				}
+				if (/^@\S+$/.test(v)) return "https://www.youtube.com/@" + encodeURIComponent(v.slice(1)) + "/live";
+				return "https://www.youtube.com/results?search_query=" + encodeURIComponent(v.replace(/^@\s*/, ""));
 			} },
 		{ id: "kick", name: "Kick", ask: "Channel name", label: "Channel name", placeholder: "xqc",
 			hint: "The name at the end of your channel link: kick.com/xqc → xqc.",
@@ -457,6 +467,7 @@
 		$("add-input").value = ""; $("add-name").value = "";
 		setAddError("");
 		$("add-opens").hidden = true;
+		showTikTok();
 		$("add-ok").disabled = false; $("add-ok").textContent = "Add source";
 		$("add-dialog").showModal();
 		$("add-input").focus();
@@ -465,13 +476,18 @@
 		$("add-error").textContent = msg;
 		if (msg) $("add-input").setAttribute("aria-invalid", "true"); else $("add-input").removeAttribute("aria-invalid");
 	}
-	function shortUrl(u) { return String(u).replace(/^https?:\/\/(www\.)?/, "").replace(/\?.*$/, ""); }
+	function shortUrl(u) { try { u = decodeURI(u); } catch (e) {} return String(u).replace(/^https?:\/\/(www\.)?/, "").replace(/\?.*$/, ""); }
+	// "Opens twitch.tv/…", or for a YouTube channel typed by name, what will be looked up.
+	function opensText(u) {
+		var q = /^https:\/\/www\.youtube\.com\/results\?search_query=(.*)$/.exec(u);
+		return q ? "Finds \u201c" + decodeURIComponent(q[1]) + "\u201d on YouTube" : "Opens " + shortUrl(u);
+	}
 	$("add-input").addEventListener("input", function () {
 		setAddError("");
 		var url = null;
 		try { url = addingPlatform.url($("add-input").value); } catch (e) {}
 		$("add-opens").hidden = !url;
-		if (url) $("add-opens").innerHTML = icon("check") + " Opens " + esc(shortUrl(url));
+		if (url) $("add-opens").innerHTML = icon("check") + " " + esc(opensText(url));
 	});
 	$("add-input").addEventListener("blur", function () {
 		if (!$("add-input").value.trim() || !$("add-dialog").open) return;
@@ -496,7 +512,11 @@
 		raw = String(raw || "").trim();
 		var slugHosts = { twitch: "twitch.tv", kick: "kick.com", tiktok: "tiktok.com", instagramlive: "instagram.com" };
 		if (slugHosts[p.id]) return cleanSlug(raw, slugHosts[p.id]) || p.name;
-		if (p.id === "youtube") return "YouTube live";
+		if (p.id === "youtube") {
+			var ch = /youtube\.com\/(?:c\/|user\/)?(@?[^\/?#]+)/i.exec(raw);
+			if (!/[\/]/.test(raw)) return raw.replace(/^@/, "");
+			return ch && !/^(watch|live|live_chat|shorts|embed|channel|results)$/i.test(ch[1]) ? decodeURIComponent(ch[1]).replace(/^@/, "") : "YouTube live";
+		}
 		if (p.id === "other" || /^https?:/i.test(raw)) {
 			try { return new URL(/^https?:/i.test(raw) ? raw : "https://" + raw).hostname.replace(/^www\./, ""); } catch (e) { return p.name; }
 		}
@@ -520,10 +540,17 @@
 	function noticeStatus(s, notice) {
 		var p = platformById(s.platform), site = p ? p.name : "The site";
 		var warn = function (text) { return { cls: "warn", card: "attention", html: icon("alert") + "<span>" + text + "</span>", title: notice, needsWindow: true }; };
+		if (/^waiting for /.test(notice)) return { cls: "wait", html: "<span>Not live right now</span><span class=\"muted\">· Connects by itself when the stream starts</span>", title: notice };
+		if (/^no channel called /.test(notice)) return { cls: "warn", card: "attention", html: icon("alert") + "<span>YouTube has " + esc(notice) + ". Remove this source and add it again with the channel's @handle.</span>", title: notice };
+		if (/^can't reach /.test(notice)) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Can't reach YouTube. Check your internet connection; RealLine keeps trying.</span>", title: notice };
 		if (/has ended|not live/i.test(notice)) return { cls: "wait", html: "<span>Not live right now</span><span class=\"muted\">· Use <strong>Reload</strong> once the stream starts</span>", title: notice };
-		// RealLine reads TikTok without an account, so a TikTok log-in prompt that stops chat is
-		// TikTok's daily limit for logged-out viewers (about 15 minutes of LIVE a day).
-		if (/sign in|log in|login/i.test(notice) && s.platform === "tiktok") return warn("TikTok stopped sending chat: without an account it allows about 15 minutes of LIVE a day. Open the chat page and log in to keep reading, or try again tomorrow.");
+		// Logged out, a TikTok log-in prompt that stops chat is TikTok's daily limit for viewers
+		// without an account (about 15 minutes of LIVE a day).
+		if (/sign in|log in|login/i.test(notice) && s.platform === "tiktok") {
+			var tt = warn(tiktokIn ? "TikTok logged you out. Log in again to keep reading chat." : "TikTok stopped sending chat: without an account it allows about 15 minutes of LIVE a day. Log in to keep reading.");
+			tt.login = true;
+			return tt;
+		}
 		if (/sign in|log in|login/i.test(notice)) return warn(esc(site) + " wants you to log in. Open the chat page, log in, then close it.");
 		if (/verif|captcha|security check/i.test(notice)) return warn(esc(site) + " wants a security check. Open the chat page to finish it.");
 		if (/comments.*(turned )?off/i.test(notice)) return { cls: "warn", card: "attention", html: icon("alert") + "<span>Comments are turned off on this live.</span>", title: notice };
@@ -543,6 +570,7 @@
 			'<button class="btn ghost icon sm" data-act="more" aria-haspopup="menu" aria-expanded="false">' + icon("more") + "</button></div>";
 		li.querySelector('[data-act="window"]').addEventListener("click", function () {
 			var s = sourceById(id); if (!s) return;
+			if (!s.visible && chatStatus(s).login) { tiktokLogin(); return; }
 			invoke("set_source_visible", { id: id, visible: !s.visible }).catch(toastErr);
 		});
 		var more = li.querySelector('[data-act="more"]');
@@ -568,7 +596,11 @@
 		var img = li.querySelector(".platform-icon"), src = iconUrl((plat && plat.icon) || s.platform);
 		if (img.getAttribute("src") !== src) img.src = src;
 		li.querySelector("h2").textContent = s.label;
-		li.querySelector(".chat-platform").textContent = plat ? plat.name : s.platform;
+		// A YouTube channel found by name: say which channel it is.
+		var found = /[?&]realline=([^&]+)/.exec((s.status || {}).currentUrl || ""), channel = "";
+		if (found) try { channel = " · " + decodeURIComponent(decodeURIComponent(found[1])).replace(/^\/(c\/|user\/)?/, ""); } catch (e) {}
+		if (/^ · channel\//.test(channel)) channel = "";
+		li.querySelector(".chat-platform").textContent = (plat ? plat.name : s.platform) + channel;
 		var status = li.querySelector(".status");
 		if (status._html !== st.html) { status.innerHTML = st.html; status._html = st.html; }
 		status.className = "status " + st.cls;
@@ -577,9 +609,9 @@
 		var win = li.querySelector('[data-act="window"]');
 		// The chat page stays out of sight; the button shows only when it needs a look.
 		win.hidden = !s.visible && !st.needsWindow;
-		win.innerHTML = icon(s.visible ? "eye-off" : "eye") + (s.visible ? "Close chat page" : "Open chat page");
+		win.innerHTML = st.login && !s.visible ? "Log in to TikTok" : icon(s.visible ? "eye-off" : "eye") + (s.visible ? "Close chat page" : "Open chat page");
 		win.className = "btn sm " + (st.needsWindow && !s.visible ? "" : "secondary");
-		win.title = "The chat page RealLine reads from, in case the site wants you to log in or check something.";
+		win.title = st.login && !s.visible ? "Opens TikTok's own login page" : "The chat page RealLine reads from, in case the site wants you to log in or check something.";
 		li.querySelector('[data-act="more"]').setAttribute("aria-label", "More options for " + s.label);
 		li.querySelector('[data-act="more"]').title = "More options";
 	}
@@ -594,11 +626,48 @@
 			if (box.children[i] !== li) box.insertBefore(li, box.children[i] || null);
 		});
 		Object.keys(cards).forEach(function (id) { if (!seen[id]) { cards[id].remove(); delete cards[id]; } });
+		showTikTok();
 		$("no-sources").hidden = sources.length > 0;
 		$("source-list").hidden = sources.length === 0;
 		$("source-count").hidden = sources.length === 0;
 		$("source-count").innerHTML = '<span aria-hidden="true">' + sources.length + '</span><span class="vh">, ' + sources.length + " added</span>";
 	}
+
+	// ---------------- TikTok account ----------------
+	// Logging in happens on TikTok's own page in its own window; the app only learns whether
+	// there is a login.
+	var tiktokIn = null; // null until known
+	function tiktokLogin() {
+		invoke("tiktok_login").then(function () { toast("Log in on TikTok's page. It closes by itself when you're done."); }, toastErr);
+	}
+	function showTikTok() {
+		var mine = sources.filter(function (s) { return s.platform === "tiktok"; });
+		// A source that needs the login has its own button.
+		var asking = mine.some(function (s) { return !s.visible && chatStatus(s).login; });
+		$("tiktok-account").hidden = !mine.length || tiktokIn === null || (asking && !tiktokIn);
+		$("tiktok-account").classList.toggle("in", !!tiktokIn);
+		$("tiktok-text").innerHTML = tiktokIn ? icon("check") + "<span>Logged in to TikTok</span>"
+			: "<span>Log in to TikTok once, so chat doesn't stop after about 15 minutes a day.</span>";
+		$("tiktok-login").hidden = !!tiktokIn;
+		$("tiktok-logout").hidden = !tiktokIn;
+		$("add-tiktok").hidden = !(addingPlatform && addingPlatform.id === "tiktok") || tiktokIn !== false;
+	}
+	function setTikTok(r) {
+		tiktokIn = !!(r && r.loggedIn);
+		renderSources(sources);
+	}
+	$("tiktok-login").addEventListener("click", tiktokLogin);
+	$("add-tiktok-login").addEventListener("click", tiktokLogin);
+	$("tiktok-logout").addEventListener("click", function () {
+		askConfirm("Log out of TikTok?", "RealLine forgets your TikTok login on this device. Without it, TikTok allows about 15 minutes of LIVE a day.", "Log out", function () {
+			invoke("tiktok_logout").catch(toastErr);
+		});
+	});
+	listen("tiktok", function (e) {
+		setTikTok(e.payload);
+		toast(tiktokIn ? "Logged in to TikTok" : "Logged out of TikTok");
+	});
+
 	function refreshSources() { invoke("list_sources").then(renderSources, toastErr); }
 	listen("sources", function (e) { renderSources(e.payload || []); });
 
@@ -1120,5 +1189,5 @@
 		if (upgrade) { cfg.showEvents = true; saveConfig(); }
 		syncFields();
 		renderLooks();
-	}).catch(toastErr).then(refreshSources);
+	}).catch(toastErr).then(refreshSources).then(function () { return invoke("tiktok_account"); }).then(setTikTok, function () {});
 })();
