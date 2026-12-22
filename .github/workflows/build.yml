@@ -11,6 +11,9 @@ name: Build
 #   realline_mac_vX.Y.Z_x64.dmg      realline_mac_vX.Y.Z_x64.zip
 #   realline_android_vX.Y.Z_arm64.apk  (from android.yml; a release still goes out if it fails)
 #   realline_ios_vX.Y.Z.ipa            (from ios.yml, unsigned unless signing secrets are set; same)
+#
+# GitHub cancels a job after about 15 minutes when it has no free Mac machine. The iPhone build
+# is then tried up to two more times, and its file is added to the release that's already out.
 on:
   workflow_dispatch:
   push:
@@ -103,6 +106,20 @@ jobs:
     uses: ./.github/workflows/ios.yml
     secrets: inherit
 
+  ios_retry:
+    name: iPhone (second try)
+    if: ${{ !cancelled() && needs.ios.result != 'success' }}
+    needs: [ios]
+    uses: ./.github/workflows/ios.yml
+    secrets: inherit
+
+  ios_last_try:
+    name: iPhone (third try)
+    if: ${{ !cancelled() && needs.ios.result != 'success' && needs.ios_retry.result != 'success' }}
+    needs: [ios, ios_retry]
+    uses: ./.github/workflows/ios.yml
+    secrets: inherit
+
   release:
     name: Publish release
     # The Windows and Mac builds must succeed; the Android and iPhone ones are added when they do.
@@ -132,3 +149,23 @@ jobs:
           body_path: notes.md
           files: dist/*
           make_latest: true
+
+  release_iphone:
+    name: Add the late iPhone app
+    # Only when the first iPhone build didn't make it into the release but a later try worked.
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.ios.result != 'success' && (needs.ios_retry.result == 'success' || needs.ios_last_try.result == 'success') }}
+    needs: [release, ios, ios_retry, ios_last_try]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: realline-ios
+          path: dist
+
+      - name: Add the .ipa to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IPA="dist/realline_ios_${GITHUB_REF_NAME}.ipa"
+          unzip -tq "$IPA"
+          gh release upload "$GITHUB_REF_NAME" "$IPA" --clobber --repo "$GITHUB_REPOSITORY"
