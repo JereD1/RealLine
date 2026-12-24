@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15213f"/><stop offset=".45" stop-color="#3d5a80"/><stop offset=".72" stop-color="#e0a072"/></linearGradient>
+<linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#54708f"/><stop offset="1" stop-color="#8d8f98"/></linearGradient>
+<linearGradient id="cam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3350"/><stop offset="1" stop-color="#171b2c"/></linearGradient>
+</defs>
+<rect width="1280" height="800" fill="url(#sky)"/>
+<g fill="#fff" opacity=".7"><circle cx="150" cy="90" r="2"/><circle cx="320" cy="150" r="1.6"/><circle cx="470" cy="60" r="2"/><circle cx="690" cy="120" r="1.6"/><circle cx="860" cy="50" r="2"/><circle cx="1010" cy="140" r="1.6"/><circle cx="1180" cy="80" r="2"/></g>
+<circle cx="905" cy="430" r="78" fill="#ffd9a0"/>
+<path d="M0 470 150 340l110 90 130-150 170 190 120-90 150 110 140-130 160 140 150-110v410H0z" fill="url(#far)"/>
+<path d="M0 560 130 470l160 90 170-120 190 130 180-90 170 100 280-130v350H0z" fill="#33516a"/>
+<path d="M0 640c160-70 300-50 460-10s330 20 470-20 240-50 350-20v210H0z" fill="#1f3a4a"/>
+<path d="M0 720c220-60 420-40 640-10s430 0 640-40v130H0z" fill="#12262f"/>
+<g fill="#12262f"><path d="m70 700 34-120 34 120zM180 712l26-90 26 90zM760 706l30-110 30 110zM850 716l22-78 22 78z"/><path d="M640 700h16v-86h-16zM600 624h96l-48-54z"/></g>
+<rect x="636" y="640" width="24" height="26" rx="2" fill="#ffd27a"/>
+<!-- game display: health and map -->
+<g><rect x="1010" y="32" width="238" height="16" rx="8" fill="#0b1220" opacity=".6"/><rect x="1010" y="32" width="172" height="16" rx="8" fill="#7ee0a1"/><rect x="1090" y="58" width="158" height="10" rx="5" fill="#0b1220" opacity=".6"/><rect x="1090" y="58" width="118" height="10" rx="5" fill="#8ab6ff"/></g>
+<!-- webcam -->
+<g><rect x="952" y="548" width="296" height="222" rx="14" fill="url(#cam)" stroke="#fff" stroke-opacity=".85" stroke-width="4"/>
+<clipPath id="c"><rect x="954" y="550" width="292" height="218" rx="12"/></clipPath>
+<g clip-path="url(#c)"><rect x="980" y="572" width="70" height="46" rx="4" fill="#4f46e5" opacity=".55"/><rect x="1160" y="566" width="12" height="80" rx="6" fill="#f2a65a" opacity=".8"/>
+<path d="M1012 790c0-66 40-96 88-96s88 30 88 96z" fill="#6d79a8"/><circle cx="1100" cy="650" r="42" fill="#d9a583"/><path d="M1058 644c-4-34 18-52 44-52s46 20 40 54c-10-18-24-26-42-26s-32 8-42 24z" fill="#2a1f2d"/>
+<path d="M1054 654a46 46 0 0 1 92 0" fill="none" stroke="#0d101b" stroke-width="9"/><rect x="1046" y="642" width="18" height="34" rx="8" fill="#0d101b"/><rect x="1136" y="642" width="18" height="34" rx="8" fill="#0d101b"/></g></g>
+</svg>

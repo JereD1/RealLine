@@ -87,6 +87,9 @@ The page is published to Netlify from this repo on every push: `netlify.toml` ru
 `app/ui/schema.js` and the icons into `dist/overlay-site/`. The address is `ONLINE_OVERLAY`
 in `app/src-tauri/src/lib.rs`.
 
+The same address without a session code shows the RealLine website (`app/site/`). The script adds
+it to the overlay page, so overlay links and OBS never show it.
+
 To use your own copy of the page instead: run the script, upload `dist/overlay-site/` to any
 https host, and paste its address in RealLine under OBS help (**?**) → **Host the overlay page
 yourself**.
@@ -106,6 +109,7 @@ Status for each source is also readable at `http://127.0.0.1:8789/status`.
 | `app/ui/` | Main window (Sources, Chat Overlay Editor). Design rules: `DESIGN.md` |
 | `app/ui/schema.js` | Every overlay setting and preset; drives the editor and the overlay |
 | `app/overlay/overlay.html` | The page OBS loads, from RealLine or from a web host |
+| `app/site/` | The website at realline.netlify.app: text, styles, downloads and the looks demo |
 | `app/capture/` | Capture scripts copied from Social Stream (generated) |
 | `app/tools/sync_capture.py` | Re-copies capture scripts from an updated Social Stream checkout |
 | `app/tools/build_overlay_site.py` | Builds the overlay page folder Netlify publishes (see `netlify.toml`) |

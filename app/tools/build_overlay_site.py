@@ -3,9 +3,11 @@
 Usage:  python app/tools/build_overlay_site.py
 
 Writes dist/overlay-site/ and dist/overlay-site.zip:
-  index.html   the overlay page (app/overlay/overlay.html)
+  index.html   the overlay page (app/overlay/overlay.html) with the RealLine website (app/site)
+               added for people who open the address itself, without an overlay session code
   schema.js    overlay settings and defaults (app/ui/schema.js)
-  logo.png     the RealLine logo, for the page people see when they open the site itself
+  logo.png     the RealLine logo
+  img/         pictures for the website
   icons/       platform icons
 
 Drag the folder onto https://app.netlify.com/drop (or upload it to any https host),
@@ -19,11 +21,30 @@ APP = ROOT / "app"
 OUT = ROOT / "dist" / "overlay-site"
 
 
+def build_page():
+    """The overlay page with the website's parts put in at its three <!-- site:... --> marks."""
+    page = (APP / "overlay" / "overlay.html").read_text(encoding="utf-8")
+    site = {name: (APP / "site" / name).read_text(encoding="utf-8")
+            for name in ("head.html", "home.html", "site.css", "site.js")}
+    parts = {
+        "<title>Chat overlay</title>": "",
+        "<!-- site:head -->": site["head.html"] + "<style>\n" + site["site.css"] + "</style>",
+        "<!-- site:page -->": site["home.html"],
+        "<!-- site:script -->": "<script>\n" + site["site.js"] + "</script>",
+    }
+    for mark, part in parts.items():
+        if page.count(mark) != 1:
+            raise SystemExit(f"overlay.html should have exactly one {mark!r}")
+        page = page.replace(mark, part)
+    return page
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "icons").mkdir(parents=True)
-    shutil.copyfile(APP / "overlay" / "overlay.html", OUT / "index.html")
+    (OUT / "index.html").write_text(build_page(), encoding="utf-8", newline="\n")
+    shutil.copytree(APP / "site" / "img", OUT / "img")
     shutil.copyfile(APP / "ui" / "schema.js", OUT / "schema.js")
     shutil.copyfile(APP / "ui" / "logo.png", OUT / "logo.png")
     for icon in (APP / "overlay" / "icons").glob("*.png"):

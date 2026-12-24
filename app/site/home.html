@@ -1,0 +1,174 @@
+<div id="home">
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap top">
+	<a class="brand" href="./"><img src="logo.png" alt="" width="36" height="36">RealLine</a>
+	<nav aria-label="Main">
+		<a class="wide" href="#how">How it works</a>
+		<a class="wide" href="#questions">Questions</a>
+		<a class="wide" href="https://github.com/JereD1/RealLine">GitHub</a>
+		<a class="nav-dl" href="#download">Download</a>
+	</nav>
+</header>
+
+<main id="main" tabindex="-1">
+	<section class="wrap hero">
+		<div class="pitch">
+			<h1>All your live chats in one overlay</h1>
+			<p class="lead">RealLine reads chat from TikTok, YouTube, Twitch, Kick and more, and shows it on your stream in OBS.</p>
+			<div class="cta">
+				<a class="primary" id="dl-main" href="https://github.com/JereD1/RealLine/releases/latest"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 3v9m0 0 3.6-3.6M10 12 6.4 8.4M4 16.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="dl-main-text">Download RealLine</span></a>
+				<a class="other" href="#download">All downloads</a>
+			</div>
+			<p class="facts"><span id="dl-version"></span>Free, open source, no RealLine account needed</p>
+		</div>
+
+		<div class="demo js-only" role="group" aria-label="Try the overlay looks">
+			<div class="scene" id="scene">
+				<iframe id="demo-frame" title="RealLine's chat overlay with sample messages" tabindex="-1"></iframe>
+			</div>
+			<div class="demo-bar">
+				<p id="looks-label">Try a look</p>
+				<button type="button" class="pause" id="demo-pause">Pause chat</button>
+			</div>
+			<div class="looks" id="looks" role="radiogroup" aria-labelledby="looks-label"></div>
+			<p class="demo-note">This is the real overlay with sample messages on a drawn stream.</p>
+		</div>
+	</section>
+
+	<section class="wrap reads" aria-labelledby="reads-h">
+		<h2 id="reads-h">Reads chat from</h2>
+		<ul>
+			<li><img src="icons/tiktok.png" alt="" width="24" height="24">TikTok</li>
+			<li><img src="icons/youtube.png" alt="" width="24" height="24">YouTube</li>
+			<li><img src="icons/twitch.png" alt="" width="24" height="24">Twitch</li>
+			<li><img src="icons/kick.png" alt="" width="24" height="24">Kick</li>
+			<li><img src="icons/facebook.png" alt="" width="24" height="24">Facebook</li>
+			<li><img src="icons/instagram.png" alt="" width="24" height="24">Instagram</li>
+			<li><img src="icons/rumble.png" alt="" width="24" height="24">Rumble</li>
+			<li><img src="icons/x.png" alt="" width="24" height="24">X</li>
+			<li><img src="icons/discord.png" alt="" width="24" height="24">Discord</li>
+		</ul>
+	</section>
+
+	<section class="wrap how" id="how" aria-labelledby="how-h">
+		<h2 id="how-h">On stream in three steps</h2>
+		<ol>
+			<li class="step">
+				<div class="say">
+					<h3>Add your chats</h3>
+					<p>Pick a platform and type your channel name. For YouTube, RealLine finds each new live stream by itself, so you only add it once.</p>
+					<p>Every message lands in one list, next to your sources.</p>
+				</div>
+				<img class="shot" src="img/sources.webp" width="1600" height="828" loading="lazy" alt="RealLine's Sources screen: platform buttons, three connected channels and one live chat list with messages from all of them.">
+			</li>
+			<li class="step">
+				<div class="say">
+					<h3>Pick a look</h3>
+					<p>Start from eight ready-made looks, then change the font, colors, size and animations while you watch the preview.</p>
+					<p>Changes save by themselves and show in OBS right away.</p>
+				</div>
+				<img class="shot" src="img/editor.webp" width="1600" height="883" loading="lazy" alt="RealLine's Chat Overlay Editor: looks on the left and a live preview of the chat on the right.">
+			</li>
+			<li class="step">
+				<div class="say">
+					<h3>Paste one link in OBS</h3>
+					<p>Copy your overlay link and add it to OBS as a Browser source. It also works with OBS on another computer, and in other streaming apps that can show a web page.</p>
+					<p>The app tells you when OBS is connected.</p>
+				</div>
+				<img class="shot small" src="img/obs.webp" width="1072" height="691" loading="lazy" alt="RealLine's OBS guide: copy the link, add a Browser source, paste the link and set the size to 600 by 800.">
+			</li>
+		</ol>
+	</section>
+
+	<section class="phone-band" aria-labelledby="phone-h">
+		<div class="wrap phone-in">
+			<img class="phone" src="img/phone.webp" width="780" height="1280" loading="lazy" alt="RealLine on a phone, showing live chat from Twitch, YouTube, Kick and TikTok in one list.">
+			<div class="say">
+				<h2 id="phone-h">Your chat on your phone too</h2>
+				<p>The Android and iPhone apps do the same job as the desktop one. Add your channels, read every chat in one list and change the look of your overlay.</p>
+				<p>Live from your phone? Run RealLine there and send the chat to OBS on your computer.</p>
+			</div>
+		</div>
+	</section>
+
+	<section class="wrap download" id="download" aria-labelledby="download-h">
+		<h2 id="download-h">Download RealLine</h2>
+		<div class="files" id="files">
+			<section class="os" data-os="windows">
+				<h3>Windows <small>10 and 11</small></h3>
+				<ul>
+					<li><a data-asset="setup" href="https://github.com/JereD1/RealLine/releases/latest">Installer</a></li>
+					<li><a data-asset="portable" href="https://github.com/JereD1/RealLine/releases/latest">Portable, no install</a></li>
+				</ul>
+				<p>If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.</p>
+			</section>
+			<section class="os" data-os="mac">
+				<h3>Mac <small>macOS 11 or newer</small></h3>
+				<ul>
+					<li><a data-asset="mac-arm" href="https://github.com/JereD1/RealLine/releases/latest">Apple Silicon, M1 and newer</a></li>
+					<li><a data-asset="mac-intel" href="https://github.com/JereD1/RealLine/releases/latest">Intel</a></li>
+				</ul>
+				<p>Open it once, then go to <b>System Settings</b>, <b>Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
+			</section>
+			<section class="os" data-os="android">
+				<h3>Android</h3>
+				<ul>
+					<li><a data-asset="android" data-soon href="https://github.com/JereD1/RealLine/releases/latest">App file (.apk)</a></li>
+				</ul>
+				<p>Open the file on your phone. If asked, allow installing apps from your browser.</p>
+			</section>
+			<section class="os" data-os="ios">
+				<h3>iPhone</h3>
+				<ul>
+					<li><a data-asset="ios" data-soon href="https://github.com/JereD1/RealLine/releases/latest">App file (.ipa)</a></li>
+				</ul>
+				<p>Not in the App Store. Install it from a computer with Sideloadly or AltStore.</p>
+			</section>
+		</div>
+		<p class="after">Older versions and release notes are on the <a href="https://github.com/JereD1/RealLine/releases">releases page</a>.</p>
+	</section>
+
+	<section class="wrap questions" id="questions" aria-labelledby="questions-h">
+		<h2 id="questions-h">Questions</h2>
+		<div class="qa">
+			<details>
+				<summary>Why does Windows or my Mac warn me about it?</summary>
+				<p>The app isn't signed with a paid developer certificate, so your computer doesn't recognize who made it. You can read <a href="https://github.com/JereD1/RealLine">all of its code on GitHub</a>. Only download RealLine from this page or from there.</p>
+			</details>
+			<details>
+				<summary>Do I need to log in to TikTok?</summary>
+				<p>You can try it without. TikTok only lets logged-out viewers watch about 15 minutes of LIVE a day, and the chat stops with it. To avoid that limit, click <b>Log in to TikTok</b> in the app. You log in on TikTok's own page, and RealLine never sees your password.</p>
+			</details>
+			<details>
+				<summary>Does RealLine have to stay open while I stream?</summary>
+				<p>Yes. It reads your chats and sends them to your overlay, so keep it running. You can minimize it.</p>
+			</details>
+			<details>
+				<summary>Where does my chat go?</summary>
+				<p>From RealLine straight to your overlay. The two find each other through <a href="https://vdo.ninja">VDO.Ninja</a>, and your chat isn't stored online. Keep your overlay link private, because anyone who has it can show your chat.</p>
+			</details>
+			<details>
+				<summary>Is it really free?</summary>
+				<p>Yes. There are no ads and no paid version. RealLine is open source under the GPL-3.0 license and builds on the chat capture from <a href="https://socialstream.ninja">Social Stream Ninja</a>.</p>
+			</details>
+			<details>
+				<summary>How do I uninstall it?</summary>
+				<p>On Windows and Mac, open the <b>⋯</b> menu at the top right of the app and choose <b>Uninstall RealLine</b>. On a phone, remove it like any other app.</p>
+			</details>
+			<details>
+				<summary>I already use RealLine. Where's my overlay link?</summary>
+				<p>In the app. Click <b>Copy link</b> at the top, then paste it into a Browser source in OBS.</p>
+			</details>
+		</div>
+	</section>
+</main>
+
+<footer class="wrap foot">
+	<p><img src="logo.png" alt="" width="28" height="28" loading="lazy">RealLine, free and open source</p>
+	<ul>
+		<li><a href="https://github.com/JereD1/RealLine">Source code</a></li>
+		<li><a href="https://github.com/JereD1/RealLine/releases">Releases</a></li>
+		<li><a href="https://github.com/JereD1/RealLine/issues">Report a problem</a></li>
+	</ul>
+</footer>
+</div>
