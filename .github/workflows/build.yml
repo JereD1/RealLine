@@ -12,8 +12,9 @@ name: Build
 #   realline_android_vX.Y.Z_arm64.apk  (from android.yml; a release still goes out if it fails)
 #   realline_ios_vX.Y.Z.ipa            (from ios.yml, unsigned unless signing secrets are set; same)
 #
-# GitHub cancels a job after about 15 minutes when it has no free Mac machine. The iPhone build
-# is then tried up to two more times, and its file is added to the release that's already out.
+# GitHub cancels a job after about 15 minutes when it has no free Mac machine. The Mac and
+# iPhone builds are then tried up to two more times, and their files are added to the release
+# that's already out.
 on:
   workflow_dispatch:
   push:
@@ -24,43 +25,20 @@ permissions:
 
 jobs:
   macos:
-    name: macOS (Apple Silicon and Intel)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
+    name: Mac
+    uses: ./.github/workflows/macos.yml
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+  macos_retry:
+    name: Mac (second try)
+    if: ${{ !cancelled() && needs.macos.result != 'success' }}
+    needs: [macos]
+    uses: ./.github/workflows/macos.yml
 
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: app/src-tauri
-
-      - name: Build for Apple Silicon
-        working-directory: app/src-tauri
-        run: npx --yes @tauri-apps/cli@^2 build --target aarch64-apple-darwin --bundles app,dmg
-
-      - name: Build for Intel
-        working-directory: app/src-tauri
-        run: npx --yes @tauri-apps/cli@^2 build --target x86_64-apple-darwin --bundles app,dmg
-
-      - name: Package
-        run: |
-          V=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
-          mkdir -p dist
-          for pair in arm64:aarch64-apple-darwin x64:x86_64-apple-darwin; do
-            ARCH=${pair%%:*}; TARGET=${pair#*:}
-            BUNDLE=app/src-tauri/target/$TARGET/release/bundle
-            ditto -c -k --keepParent "$BUNDLE/macos/RealLine.app" "dist/realline_mac_v${V}_${ARCH}.zip"
-            cp "$BUNDLE"/dmg/*.dmg "dist/realline_mac_v${V}_${ARCH}.dmg"
-          done
-          ls -la dist
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: realline-macos
-          path: dist/*
+  macos_last_try:
+    name: Mac (third try)
+    if: ${{ !cancelled() && needs.macos.result != 'success' && needs.macos_retry.result != 'success' }}
+    needs: [macos, macos_retry]
+    uses: ./.github/workflows/macos.yml
 
   windows:
     name: Windows
@@ -122,8 +100,8 @@ jobs:
 
   release:
     name: Publish release
-    # The Windows and Mac builds must succeed; the Android and iPhone ones are added when they do.
-    if: startsWith(github.ref, 'refs/tags/v') && !cancelled() && needs.macos.result == 'success' && needs.windows.result == 'success'
+    # The Windows build must succeed; the others are added when they do.
+    if: startsWith(github.ref, 'refs/tags/v') && !cancelled() && needs.windows.result == 'success'
     needs: [macos, windows, android, ios]
     runs-on: ubuntu-latest
     steps:
@@ -149,6 +127,28 @@ jobs:
           body_path: notes.md
           files: dist/*
           make_latest: true
+
+  release_mac:
+    name: Add the late Mac app
+    # Only when the first Mac build didn't make it into the release but a later try worked.
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.macos.result != 'success' && (needs.macos_retry.result == 'success' || needs.macos_last_try.result == 'success') }}
+    needs: [release, macos, macos_retry, macos_last_try]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: realline-macos
+          path: dist
+
+      - name: Add the Mac files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for arch in arm64 x64; do
+            unzip -tq "dist/realline_mac_${GITHUB_REF_NAME}_$arch.zip"
+            test -s "dist/realline_mac_${GITHUB_REF_NAME}_$arch.dmg"
+          done
+          gh release upload "$GITHUB_REF_NAME" dist/realline_mac_* --clobber --repo "$GITHUB_REPOSITORY"
 
   release_iphone:
     name: Add the late iPhone app

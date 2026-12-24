@@ -1,0 +1,51 @@
+name: Mac
+
+# Builds the Mac app for Apple Silicon and Intel. Runs from build.yml for releases, or by hand
+# from the Actions tab. The files are attached to the run as "realline-macos".
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: macOS (Apple Silicon and Intel)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+
+      - name: Build for Apple Silicon
+        working-directory: app/src-tauri
+        run: npx --yes @tauri-apps/cli@^2 build --target aarch64-apple-darwin --bundles app,dmg
+
+      - name: Build for Intel
+        working-directory: app/src-tauri
+        run: npx --yes @tauri-apps/cli@^2 build --target x86_64-apple-darwin --bundles app,dmg
+
+      - name: Package
+        run: |
+          V=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          mkdir -p dist
+          for pair in arm64:aarch64-apple-darwin x64:x86_64-apple-darwin; do
+            ARCH=${pair%%:*}; TARGET=${pair#*:}
+            BUNDLE=app/src-tauri/target/$TARGET/release/bundle
+            ditto -c -k --keepParent "$BUNDLE/macos/RealLine.app" "dist/realline_mac_v${V}_${ARCH}.zip"
+            cp "$BUNDLE"/dmg/*.dmg "dist/realline_mac_v${V}_${ARCH}.dmg"
+          done
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: realline-macos
+          path: dist/*
+          overwrite: true
