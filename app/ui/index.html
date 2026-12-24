@@ -178,6 +178,7 @@
 		<p class="hint" id="add-hint"></p>
 		<p class="error" id="add-error" role="alert"></p>
 		<p class="opens" id="add-opens" hidden></p>
+		<div class="channel" id="add-channel" aria-live="polite" hidden></div>
 		<div class="banner" id="add-tiktok" hidden>
 			<span class="grow">Without a login, TikTok stops chat after about 15 minutes a day.</span>
 			<button type="button" class="btn secondary sm" id="add-tiktok-login">Log in to TikTok</button>
@@ -187,6 +188,21 @@
 		<div class="dialog-actions">
 			<button type="button" class="btn ghost" data-close>Cancel</button>
 			<button type="submit" class="btn" id="add-ok">Add source</button>
+		</div>
+	</form>
+</dialog>
+
+<!-- Which of a YouTube channel's streams to read -->
+<dialog id="streams-dialog" aria-labelledby="streams-title">
+	<form id="streams-form" novalidate>
+		<div class="dialog-head">
+			<h2 id="streams-title">Choose streams</h2>
+			<button type="button" class="btn ghost icon sm" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+		</div>
+		<div class="channel" id="streams-channel"></div>
+		<div class="dialog-actions">
+			<button type="button" class="btn ghost" data-close>Cancel</button>
+			<button type="submit" class="btn" id="streams-ok">Save</button>
 		</div>
 	</form>
 </dialog>

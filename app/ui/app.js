@@ -22,7 +22,7 @@
 			case "tiktok_account": return Promise.resolve({ loggedIn: !!mockState.tiktok });
 			case "tiktok_login": setTimeout(function () { mockState.tiktok = true; emitLocal("tiktok", { loggedIn: true }); }, 1500); return Promise.resolve();
 			case "tiktok_logout": mockState.tiktok = false; emitLocal("tiktok", { loggedIn: false }); return Promise.resolve();
-			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.9", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
+			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.10", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
 			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
 			case "set_online_base":
 				if (args.url && !/^https:\/\//.test(args.url)) return Promise.reject("The address must start with https:// so OBS and browsers can load it.");
@@ -30,14 +30,19 @@
 			case "list_sources": return Promise.resolve(mockState.sources);
 			case "get_overlay_config": return Promise.resolve(mockState.overlay);
 			case "set_overlay_config": mockState.overlay = args.config; return Promise.resolve();
-			case "check_source_url": return Promise.resolve();
+			case "check_source_url": case "youtube_lookup_page": return Promise.resolve();
+			case "youtube_lookup": return new Promise(function (done) { setTimeout(function () { done(mockChannel(decodeURIComponent(args.url).replace(/^.*(?:search_query=|youtube\.com\/@?)/, "").replace(/\/live$/, ""))); }, 600); });
+			case "set_channel_streams":
+				mockState.sources.forEach(function (x) { if (x.id === args.id) x.skip = args.skip; });
+				mockStreams(mockState.sources.filter(function (x) { return x.id === args.id; })[0]);
+				emitLocal("sources", mockState.sources); return Promise.resolve();
 			case "add_source":
-				var s = { id: String(Date.now()), platform: args.platform, label: args.label, url: args.url, visible: false, status: { messages: 0, capturing: null } };
+				var s = { id: String(Date.now()), platform: args.platform, label: args.label, url: args.url, visible: false, skip: args.skip || [], status: { messages: 0, capturing: null } };
 				mockState.sources.push(s); emitLocal("sources", mockState.sources);
-				setTimeout(function () { s.status = { messages: 0, capturing: true }; emitLocal("sources", mockState.sources); }, 1500);
+				setTimeout(function () { s.status = { messages: 0, capturing: true }; if (args.platform === "youtube") mockStreams(s); emitLocal("sources", mockState.sources); }, 1500);
 				return Promise.resolve(s);
 			case "remove_source":
-				mockState.sources = mockState.sources.filter(function (x) { return x.id !== args.id; });
+				mockState.sources = mockState.sources.filter(function (x) { return x.id !== args.id && x.parent !== args.id; });
 				emitLocal("sources", mockState.sources); return Promise.resolve();
 			case "set_source_visible":
 				mockState.sources.forEach(function (x) { if (x.id === args.id) x.visible = args.visible; });
@@ -45,6 +50,21 @@
 			case "send_test_message": emitLocal("chat", args.payload); return Promise.resolve();
 			default: return Promise.resolve();
 		}
+	}
+	// Preview only: "many" has 12 streams, "off" isn't live, "nobody" doesn't exist, others have 2.
+	function mockChannel(name) {
+		if (/nobody/.test(name)) return { found: null };
+		var titles = /off/.test(name) ? [] : /many/.test(name) ? "lofi hip hop radio|jazz lofi radio|sleep lofi radio|synthwave radio|sad lofi radio|asian lofi radio|dark ambient radio|piano radio|guitar radio|rain sounds|fireplace|study with me".split("|") : ["Ranked until I hit Diamond (wide)", "Ranked until I hit Diamond (vertical)"];
+		return { found: { path: "/@" + name.replace(/\s/g, ""), name: name, picture: "", streams: titles.map(function (t, i) { return { video: ("demo" + i + "_______").slice(0, 11), title: t }; }) } };
+	}
+	function mockStreams(s) {
+		var c = mockChannel(s.label).found; if (!c || !c.streams.length) return;
+		var on = c.streams.filter(function (v) { return s.skip.indexOf(v.video) < 0; });
+		c.reading = on[0] && on[0].video; s.channel = c;
+		mockState.sources = mockState.sources.filter(function (x) { return x.parent !== s.id; });
+		on.slice(1).forEach(function (v, i) {
+			mockState.sources.splice(mockState.sources.indexOf(s) + 1 + i, 0, { id: s.id + "-" + v.video, parent: s.id, platform: "youtube", label: v.title, url: "https://www.youtube.com/live_chat?v=" + v.video, visible: false, status: { messages: 0, capturing: true } });
+		});
 	}
 	var localHandlers = {};
 	function emitLocal(name, payload) { (localHandlers[name] || []).forEach(function (h) { h({ payload: payload }); }); }
@@ -390,7 +410,7 @@
 				return "https://www.twitch.tv/popout/" + c.toLowerCase() + "/chat?popout=";
 			} },
 		{ id: "youtube", name: "YouTube", ask: "Name or live link", label: "Channel name or live link", placeholder: "@LofiGirl",
-			hint: "Type the channel's name or @handle and RealLine finds its live stream, now and next time it goes live. The link of one stream works too.",
+			hint: "Type the channel's name or @handle and RealLine finds all its live streams, now and next time it goes live. The link of one stream works too.",
 			url: function (v) {
 				v = String(v || "").trim();
 				if (!v) throw new Error("Enter the YouTube channel name.");
@@ -469,6 +489,8 @@
 		$("add-opens").hidden = true;
 		showTikTok();
 		$("add-ok").disabled = false; $("add-ok").textContent = "Add source";
+		showChannel(null);
+		if (p.id === "youtube") invoke("youtube_lookup_page", { open: true }).catch(function () {});
 		$("add-dialog").showModal();
 		$("add-input").focus();
 	}
@@ -482,10 +504,101 @@
 		var q = /^https:\/\/www\.youtube\.com\/results\?search_query=(.*)$/.exec(u);
 		return q ? "Finds \u201c" + decodeURIComponent(q[1]) + "\u201d on YouTube" : "Opens " + shortUrl(u);
 	}
+	// ---- YouTube channels: which streams are on, and which of them to read ----
+	var MAX_STREAMS = 8; // as in lib.rs
+	// A list of a channel's streams to tick. Returns what's ticked and what isn't.
+	function streamPicker(box, channel, skip, changed) {
+		var streams = channel.streams || [], many = streams.length > MAX_STREAMS;
+		var most = Math.min(streams.length, MAX_STREAMS);
+		var bar = document.createElement("div"), all = document.createElement("button");
+		var ul = document.createElement("ul"), note = document.createElement("p"), boxes = [];
+		bar.className = "pick-bar";
+		bar.innerHTML = "<span>" + (many ? "Tick every stream you want, up to " + MAX_STREAMS : "Tick every stream you want") + "</span>";
+		all.type = "button"; all.className = "link-btn"; bar.appendChild(all);
+		all.addEventListener("click", function () {
+			var clear = on() >= most, room = most - on();
+			boxes.forEach(function (c) { if (clear) c.checked = false; else if (!c.checked && room > 0) { c.checked = true; room--; } });
+			update();
+		});
+		ul.setAttribute("role", "group"); ul.setAttribute("aria-label", "Streams to read");
+		note.className = "note";
+		streams.forEach(function (s, i) {
+			var li = document.createElement("li");
+			li.innerHTML = '<label class="check"><input type="checkbox"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + esc(s.video) + '/mqdefault.jpg"><span>' + esc(s.title || "Live stream") + "</span></label>";
+			var c = li.querySelector("input");
+			// Around-the-clock channels have dozens of streams: start with the main one only.
+			c.checked = skip && skip.length ? skip.indexOf(s.video) < 0 : many ? i === 0 : true;
+			c.addEventListener("change", update);
+			li.querySelector("img").addEventListener("error", function () { this.style.visibility = "hidden"; });
+			boxes.push(c); ul.appendChild(li);
+		});
+		box.appendChild(bar); box.appendChild(ul); box.appendChild(note);
+		function on() { return boxes.filter(function (c) { return c.checked; }).length; }
+		function update() {
+			var full = on() >= MAX_STREAMS;
+			all.textContent = on() >= most ? "Clear all" : many ? "Select " + most : "Select all";
+			boxes.forEach(function (c) { c.disabled = full && !c.checked; });
+			note.textContent = !on() ? "Tick at least one stream." : full && streams.length > MAX_STREAMS ? "That's the most RealLine reads from one channel: " + MAX_STREAMS + " streams."
+				: "Streams that start later on this channel join by themselves.";
+			if (changed) changed(on());
+		}
+		update();
+		return { on: on, skip: function () { return streams.filter(function (s, i) { return !boxes[i].checked; }).map(function (s) { return s.video; }); } };
+	}
+	function channelHead(channel, text, live) {
+		return '<div class="channel-head"><img alt="" src="' + esc(channel.picture || iconUrl("youtube")) + '"><div><b>' + esc(channel.name) + "</b><span" + (live ? ' class="on"' : "") + ">" + esc(text) + "</span></div></div>";
+	}
+	// What the "Add YouTube" window has found for the typed name: { url, state, channel, picker }
+	var looked = null, lookTimer = 0;
+	function showChannel(l) {
+		looked = l;
+		var box = $("add-channel"), c = l && l.channel;
+		box.hidden = !l; box.innerHTML = "";
+		$("add-ok").disabled = false; $("add-ok").textContent = "Add source";
+		if (!l) return;
+		$("add-opens").hidden = true;
+		if (l.state === "looking") box.innerHTML = "<p>Looking on YouTube…</p>";
+		else if (l.state === "missing") { box.innerHTML = "<p>No YouTube channel by that name. Check the spelling, or type its @handle.</p>"; $("add-ok").disabled = true; }
+		else if (l.state === "offline") box.innerHTML = "<p>Can't reach YouTube right now. You can still add the channel; RealLine keeps trying.</p>";
+		else if (!c.streams.length) box.innerHTML = channelHead(c, "Not live right now. RealLine connects by itself when a stream starts.");
+		else if (c.streams.length === 1) box.innerHTML = channelHead(c, "Live now" + (c.streams[0].title ? ": " + c.streams[0].title : ""), true);
+		else {
+			box.innerHTML = channelHead(c, "Live now with " + c.streams.length + " streams", true);
+			l.picker = streamPicker(box, c, null, function (n) {
+				$("add-ok").disabled = !n;
+				$("add-ok").textContent = n > 1 ? "Add " + n + " streams" : "Add source";
+			});
+		}
+	}
+	function isChannel(p, url) { return p.id === "youtube" && !!url && !/\/live_chat\?/.test(url); }
+	function lookUp(url) {
+		if (looked && looked.url === url && looked.state !== "offline") return looked.done;
+		var l = { url: url, state: "looking" };
+		showChannel(l);
+		l.done = invoke("youtube_lookup", { url: url }).then(function (r) {
+			l.channel = r && r.found;
+			l.state = r && r.error ? "offline" : l.channel ? "found" : "missing";
+		}, function () { l.state = "offline"; }).then(function () {
+			if (looked === l && $("add-dialog").open) showChannel(l);
+			return l;
+		});
+		return l.done;
+	}
+	$("add-dialog").addEventListener("close", function () {
+		clearTimeout(lookTimer); looked = null;
+		if (addingPlatform && addingPlatform.id === "youtube") invoke("youtube_lookup_page", { open: false }).catch(function () {});
+	});
+
 	$("add-input").addEventListener("input", function () {
 		setAddError("");
 		var url = null;
 		try { url = addingPlatform.url($("add-input").value); } catch (e) {}
+		if (addingPlatform.id === "youtube") {
+			clearTimeout(lookTimer);
+			if (!looked || looked.url !== url) showChannel(null);
+			// Once the typing stops, show the channel and what it is streaming.
+			if (isChannel(addingPlatform, url) && $("add-input").value.trim().length > 2) lookTimer = setTimeout(function () { lookUp(url); }, 700);
+		}
 		$("add-opens").hidden = !url;
 		if (url) $("add-opens").innerHTML = icon("check") + " " + esc(opensText(url));
 	});
@@ -497,10 +610,30 @@
 		e.preventDefault();
 		var p = addingPlatform, url;
 		try { url = p.url($("add-input").value); } catch (err) { setAddError(err.message); $("add-input").focus(); return; }
-		var label = $("add-name").value.trim() || defaultLabel(p, $("add-input").value);
+		var label = $("add-name").value.trim() || defaultLabel(p, $("add-input").value), skip = [];
+		if (isChannel(p, url)) {
+			clearTimeout(lookTimer);
+			var ready = looked && looked.url === url && looked.state !== "looking";
+			if (!ready) {
+				// Still looking: add it when the answer is in, unless there are streams to pick from.
+				$("add-ok").disabled = true;
+				lookUp(url).then(function (l) {
+					if (looked === l && $("add-dialog").open && l.state !== "missing" && !l.picker) $("add-form").requestSubmit();
+				});
+				$("add-ok").disabled = true; $("add-ok").textContent = "Looking…";
+				return;
+			}
+			if (looked.state === "missing") { $("add-input").focus(); return; }
+			if (looked.channel) {
+				// The channel's own address keeps working if a search would find another one later.
+				url = "https://www.youtube.com" + looked.channel.path + "/live";
+				if (!$("add-name").value.trim()) label = looked.channel.name || label;
+				if (looked.picker) skip = looked.picker.skip();
+			}
+		}
 		$("add-ok").disabled = true; $("add-ok").textContent = "Adding…";
 		invoke("check_source_url", { url: url })
-			.then(function () { return invoke("add_source", { platform: p.id, label: label, url: url }); })
+			.then(function () { return invoke("add_source", { platform: p.id, label: label, url: url, skip: skip }); })
 			.then(function () {
 				$("add-dialog").close();
 				toast(label + " added. Connecting to chat…");
@@ -526,6 +659,8 @@
 	// One status for each chat, in words and with an icon, never by color alone.
 	function chatStatus(s) {
 		var st = s.status || {};
+		// A channel whose own page has no stream of its own right now, while its others go on.
+		if (/^waiting for /.test(st.notice || "") && extrasOf(s.id).length) return { cls: "ok", html: '<span class="pulse"></span><span>Reading the channel\'s other streams</span>' };
 		if (st.lastError || st.notice || st.capturing != null || st.messages > 0) delete connectingSince[s.id];
 		if (st.lastError) return { cls: "error", card: "problem", html: icon("alert") + "<span>Couldn't read this chat. Try <strong>Reload</strong>.</span>", title: st.lastError };
 		if (st.notice) return noticeStatus(s, st.notice);
@@ -561,32 +696,58 @@
 	setInterval(function () { if (Object.keys(connectingSince).length) renderSources(sources); }, 5000);
 	var sources = [], cards = {};
 	function sourceById(id) { return sources.filter(function (x) { return x.id === id; })[0]; }
+	// A YouTube channel's other streams have rows of their own, under the channel.
+	function extrasOf(id) { return sources.filter(function (x) { return x.parent === id; }); }
+	function openStreams(id) {
+		var s = sourceById(id); if (!s || !s.channel) return;
+		var box = $("streams-channel"), reading = (s.channel.reading ? 1 : 0) + extrasOf(id).length, n = s.channel.streams.length;
+		box.innerHTML = channelHead(s.channel, "Live now with " + n + " stream" + (n === 1 ? "" : "s") + ", reading " + reading, true);
+		// Show what is being read now, also when that isn't everything because there are so many.
+		var on = extrasOf(id).map(function (x) { return x.id.slice(id.length + 1); }).concat(s.channel.reading || []);
+		var skip = reading < n ? s.channel.streams.map(function (v) { return v.video; }).filter(function (v) { return on.indexOf(v) < 0; }) : s.skip;
+		var picker = streamPicker(box, s.channel, skip, function (n) { $("streams-ok").disabled = !n; });
+		$("streams-form").onsubmit = function (e) {
+			e.preventDefault();
+			$("streams-dialog").close();
+			// Streams left out before that aren't on now stay left out.
+			var gone = (s.skip || []).filter(function (v) { return !s.channel.streams.some(function (x) { return x.video === v; }); });
+			invoke("set_channel_streams", { id: id, skip: gone.concat(picker.skip()) }).then(function () { toast("Saved"); }, toastErr);
+		};
+		$("streams-dialog").showModal();
+	}
+	function stopStream(s) {
+		var parent = sourceById(s.parent); if (!parent) return;
+		invoke("set_channel_streams", { id: parent.id, skip: (parent.skip || []).concat(s.id.slice(parent.id.length + 1)) })
+			.then(function () { toast("Stopped reading " + s.label); }, toastErr);
+	}
 	function buildCard(id) {
 		var li = document.createElement("li");
 		li.className = "source-row";
 		li.innerHTML = '<img class="platform-icon" alt="">' +
-			'<div class="chat-info"><div class="chat-name"><h2></h2><span class="chat-platform"></span></div><p class="status"></p></div>' +
-			'<div class="chat-actions"><button class="btn secondary sm" data-act="window"></button>' +
+			'<div class="chat-info"><div class="chat-name"><h2></h2><span class="chat-platform"></span></div><p class="stream-title" hidden></p><p class="status"></p></div>' +
+			'<div class="chat-actions"><button class="btn secondary sm" data-act="streams" hidden>Choose streams</button><button class="btn secondary sm" data-act="window"></button>' +
 			'<button class="btn ghost icon sm" data-act="more" aria-haspopup="menu" aria-expanded="false">' + icon("more") + "</button></div>";
 		li.querySelector('[data-act="window"]').addEventListener("click", function () {
 			var s = sourceById(id); if (!s) return;
 			if (!s.visible && chatStatus(s).login) { tiktokLogin(); return; }
 			invoke("set_source_visible", { id: id, visible: !s.visible }).catch(toastErr);
 		});
+		li.querySelector('[data-act="streams"]').addEventListener("click", function () { openStreams(id); });
 		var more = li.querySelector('[data-act="more"]');
 		more.addEventListener("click", function () {
 			var s = sourceById(id); if (!s) return;
-			openMenu(more, [
+			openMenu(more, (s.channel && s.channel.streams.length > 1 ? [{ label: "Choose streams…", icon: "check", run: function () { openStreams(id); } }] : []).concat([
 				{ label: s.visible ? "Close chat page" : "Open chat page", icon: s.visible ? "eye-off" : "eye", run: function () { invoke("set_source_visible", { id: id, visible: !s.visible }).catch(toastErr); } },
 				{ label: "Reload source", icon: "refresh", run: function () { delete connectingSince[id]; invoke("reload_source", { id: id }).then(function () { toast("Reloading " + s.label + "…"); }, toastErr); } },
 				{ label: "Copy chat page link", icon: "copy", run: function () { copyText(s.url, "Chat page link copied"); } },
 				"-",
+				s.parent ? { label: "Stop reading this stream", icon: "x", run: function () { stopStream(s); } } :
 				{ label: "Remove source", icon: "trash", danger: true, run: function () {
 					askConfirm("Remove " + s.label + "?", "RealLine stops reading this chat and closes its window. You can add it again any time.", "Remove source", function () {
 						invoke("remove_source", { id: id }).then(function () { toast(s.label + " removed"); }, toastErr);
 					});
 				} }
-			]);
+			]));
 		});
 		return li;
 	}
@@ -596,16 +757,20 @@
 		var img = li.querySelector(".platform-icon"), src = iconUrl((plat && plat.icon) || s.platform);
 		if (img.getAttribute("src") !== src) img.src = src;
 		li.querySelector("h2").textContent = s.label;
-		// A YouTube channel found by name: say which channel it is.
-		var found = /[?&]realline=([^&]+)/.exec((s.status || {}).currentUrl || ""), channel = "";
-		if (found) try { channel = " · " + decodeURIComponent(decodeURIComponent(found[1])).replace(/^\/(c\/|user\/)?/, ""); } catch (e) {}
-		if (/^ · channel\//.test(channel)) channel = "";
-		li.querySelector(".chat-platform").textContent = (plat ? plat.name : s.platform) + channel;
+		// A YouTube channel found by name: say which channel it is, and which stream when it has several.
+		var parent = s.parent && sourceById(s.parent), c = s.channel, channel = parent ? parent.label : c && c.name !== s.label ? c.name : "";
+		li.querySelector(".chat-platform").textContent = (plat ? plat.name : s.platform) + (channel ? " · " + channel : "");
+		var several = c && c.streams.length > 1, own = several && c.streams.filter(function (v) { return v.video === c.reading; })[0];
+		li.querySelector(".stream-title").textContent = own ? own.title : "";
+		li.querySelector(".stream-title").hidden = !own || !own.title;
+		var left = several ? c.streams.length - extrasOf(s.id).length - (own ? 1 : 0) : 0;
+		li.querySelector('[data-act="streams"]').hidden = left < 1;
+		li.querySelector('[data-act="streams"]').title = left > 0 ? "This channel has " + c.streams.length + " live streams. RealLine isn't reading " + left + " of them." : "";
 		var status = li.querySelector(".status");
 		if (status._html !== st.html) { status.innerHTML = st.html; status._html = st.html; }
 		status.className = "status " + st.cls;
 		status.title = st.title || "";
-		li.className = "source-row" + (st.card ? " " + st.card : "");
+		li.className = "source-row" + (parent ? " extra" : "") + (st.card ? " " + st.card : "");
 		var win = li.querySelector('[data-act="window"]');
 		// The chat page stays out of sight; the button shows only when it needs a look.
 		win.hidden = !s.visible && !st.needsWindow;
@@ -629,8 +794,9 @@
 		showTikTok();
 		$("no-sources").hidden = sources.length > 0;
 		$("source-list").hidden = sources.length === 0;
-		$("source-count").hidden = sources.length === 0;
-		$("source-count").innerHTML = '<span aria-hidden="true">' + sources.length + '</span><span class="vh">, ' + sources.length + " added</span>";
+		var count = sources.filter(function (s) { return !s.parent; }).length;
+		$("source-count").hidden = count === 0;
+		$("source-count").innerHTML = '<span aria-hidden="true">' + count + '</span><span class="vh">, ' + count + " added</span>";
 	}
 
 	// ---------------- TikTok account ----------------
@@ -745,7 +911,15 @@
 		if (!textOf(d.chatmessage).trim() && !hasPictures(d.chatmessage) && !d.hasDonation && !d.contentimg && !d.event) return;
 		pushTo($("feed"), $("feed-empty"), msgItem(d), 300);
 	}
-	listen("chat", function (e) { addFeed(e.payload); });
+	var countTimer = 0;
+	listen("chat", function (e) {
+		addFeed(e.payload);
+		// Keep the number of messages on the source's row up to date, at most once a second.
+		var s = sourceById((e.payload || {})._source);
+		if (!s || !s.status) return;
+		s.status.messages = (s.status.messages || 0) + 1;
+		if (!countTimer) countTimer = setTimeout(function () { countTimer = 0; renderSources(sources); }, 1000);
+	});
 	function sendTest() {
 		invoke("send_test_message", { payload: demoMessage() }).then(function () {
 			toast(obsClients > 0 ? "Test message sent to OBS" : "Test message sent, but OBS isn't connected yet.");

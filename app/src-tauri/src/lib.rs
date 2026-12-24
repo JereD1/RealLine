@@ -29,8 +29,10 @@ static OVERLAY: Dir = include_dir!("$CARGO_MANIFEST_DIR/../overlay");
 const SHIM: &str = include_str!("shim.js");
 /// Reads TikTok chat from the page's live data, logged in or not.
 const TIKTOK_LIVE: &str = include_str!("tiktok-live.js");
-/// Finds what a YouTube channel is streaming and opens that stream's chat.
+/// Finds which streams a YouTube channel has on and opens their chat.
 const YOUTUBE_CHANNEL: &str = include_str!("youtube-channel.js");
+/// A small page on YouTube with nothing on it, where that script starts.
+const YOUTUBE_EMPTY: &str = "https://www.youtube.com/robots.txt";
 const SCHEMA_JS: &str = include_str!("../../ui/schema.js");
 const RELAY_HTML: &str = include_str!("relay.html");
 /// Built-in address of the online overlay page, published to Netlify from app/overlay by
@@ -55,6 +57,9 @@ struct Source {
     url: String,
     #[serde(default = "default_true")]
     visible: bool,
+    /// YouTube channels: streams (video ids) the person chose not to read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    skip: Vec<String>,
 }
 
 fn default_true() -> bool {
@@ -72,6 +77,47 @@ struct SourceStatus {
     /// What the chat site shows instead of chat, as its capture script reports it
     /// (for example TikTok asking to log in, or the live having ended).
     notice: Option<String>,
+}
+
+/// A live stream on a YouTube channel.
+#[derive(Clone, Default, PartialEq, Debug, Serialize, Deserialize)]
+struct LiveStream {
+    video: String,
+    #[serde(default)]
+    title: String,
+}
+
+/// What youtube-channel.js found for a source that is a YouTube channel.
+#[derive(Clone, Default, Serialize, Deserialize)]
+struct Channel {
+    #[serde(default)]
+    name: String,
+    /// The streams on now, the channel's main one first.
+    #[serde(default)]
+    streams: Vec<LiveStream>,
+    /// The stream the source's own page reads.
+    #[serde(default, skip_deserializing)]
+    reading: Option<String>,
+    /// Checks in a row that didn't list that stream.
+    #[serde(skip)]
+    missed: u8,
+}
+
+/// The chat page for one more stream of a YouTube channel. These come and go with the
+/// channel's streams, so they aren't saved.
+struct ExtraPage {
+    source: Source,
+    channel: String,
+    video: String,
+    missed: u8,
+}
+
+/// The hidden page that finds YouTube channels for the "Add YouTube" window.
+#[derive(Default)]
+struct Lookup {
+    id: u64,
+    question: Option<Value>,
+    answer: Option<tokio::sync::oneshot::Sender<Value>>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -98,6 +144,10 @@ struct Saved {
 struct Shared {
     saved: Mutex<Saved>,
     status: Mutex<HashMap<String, SourceStatus>>,
+    /// YouTube channels by source id.
+    channels: Mutex<HashMap<String, Channel>>,
+    extras: Mutex<Vec<ExtraPage>>,
+    lookup: Mutex<Lookup>,
     tx: broadcast::Sender<String>,
     port: Mutex<u16>,
     config_path: PathBuf,
@@ -141,6 +191,23 @@ impl Shared {
             "onlineBase": self.saved.lock().unwrap().online_base,
             "builtInBase": ONLINE_OVERLAY,
         })
+    }
+
+    /// A saved source, or the page of one of a channel's other streams.
+    fn source(&self, id: &str) -> Option<Source> {
+        let saved = self.saved.lock().unwrap().sources.iter().find(|s| s.id == id).cloned();
+        saved.or_else(|| self.extras.lock().unwrap().iter().find(|e| e.source.id == id).map(|e| e.source.clone()))
+    }
+
+    /// Notes whether a source's chat page is on screen.
+    fn set_visible(&self, id: &str, visible: bool) {
+        if let Some(s) = self.saved.lock().unwrap().sources.iter_mut().find(|s| s.id == id) {
+            s.visible = visible;
+        }
+        if let Some(e) = self.extras.lock().unwrap().iter_mut().find(|e| e.source.id == id) {
+            e.source.visible = visible;
+        }
+        self.persist();
     }
 
     fn persist(&self) {
@@ -277,17 +344,20 @@ fn page_url(link: &str) -> Result<Url, String> {
         return Err("Chat URLs must start with https://".into());
     }
     if youtube_channel(&url).is_some() {
-        return Ok(Url::parse("https://www.youtube.com/robots.txt").unwrap());
+        return Ok(Url::parse(YOUTUBE_EMPTY).unwrap());
     }
     Ok(url)
+}
+
+fn open_source_window(app: &AppHandle, src: &Source) -> Result<(), String> {
+    open_page(app, src, page_url(&src.url)?, &build_init_script(&src.id, &src.url)?)
 }
 
 /// Phones: the chat page runs in a web view behind the app's screen (android/CapturePlugin.kt,
 /// ios/Sources/CapturePlugin.swift).
 #[cfg(mobile)]
-fn open_source_window(_app: &AppHandle, src: &Source) -> Result<(), String> {
-    let url = page_url(&src.url)?;
-    let script = format!("{}\n;\n{}", native::BRIDGE, build_init_script(&src.id, &src.url)?);
+fn open_page(_app: &AppHandle, src: &Source, url: Url, script: &str) -> Result<(), String> {
+    let script = format!("{}\n;\n{script}", native::BRIDGE);
     native::call(
         "open",
         json!({
@@ -428,13 +498,11 @@ fn platform_name(id: &str) -> String {
 }
 
 #[cfg(desktop)]
-fn open_source_window(app: &AppHandle, src: &Source) -> Result<(), String> {
+fn open_page(app: &AppHandle, src: &Source, url: Url, script: &str) -> Result<(), String> {
     let label = format!("src-{}", src.id);
     if app.get_webview_window(&label).is_some() {
         return Ok(());
     }
-    let url = page_url(&src.url)?;
-    let script = build_init_script(&src.id, &src.url)?;
     let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(url))
         .title(format!("{} – {} chat · RealLine", src.label, platform_name(&src.platform)))
         .inner_size(460.0, 720.0)
@@ -442,7 +510,7 @@ fn open_source_window(app: &AppHandle, src: &Source) -> Result<(), String> {
         // macOS (14+) otherwise suspends hidden web views after ~5 minutes, which stops capture.
         // Windows and Linux ignore this setting.
         .background_throttling(BackgroundThrottlingPolicy::Disabled)
-        .initialization_script(&script);
+        .initialization_script(script);
     #[cfg(windows)]
     let window = window.additional_browser_args(BROWSER_ARGS);
     let window = window.build().map_err(|e| e.to_string())?;
@@ -477,16 +545,31 @@ struct SourceView {
     #[serde(flatten)]
     source: Source,
     status: SourceStatus,
+    /// For the page of a YouTube channel's other stream: the source it belongs to.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    parent: Option<String>,
+    /// For a YouTube channel: its name, its live streams and the one this source reads.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    channel: Option<Channel>,
 }
 
 fn source_views(shared: &Shared) -> Vec<SourceView> {
     let saved = shared.saved.lock().unwrap();
     let status = shared.status.lock().unwrap();
-    saved
-        .sources
-        .iter()
-        .map(|s| SourceView { source: s.clone(), status: status.get(&s.id).cloned().unwrap_or_default() })
-        .collect()
+    let channels = shared.channels.lock().unwrap();
+    let extras = shared.extras.lock().unwrap();
+    let view = |s: &Source, parent: Option<String>| SourceView {
+        source: s.clone(),
+        status: status.get(&s.id).cloned().unwrap_or_default(),
+        parent,
+        channel: channels.get(&s.id).cloned(),
+    };
+    let mut views = Vec::new();
+    for s in &saved.sources {
+        views.push(view(s, None));
+        views.extend(extras.iter().filter(|e| e.channel == s.id).map(|e| view(&e.source, Some(s.id.clone()))));
+    }
+    views
 }
 
 fn emit_sources(app: &AppHandle, shared: &Shared) {
@@ -607,30 +690,31 @@ async fn add_source(
     platform: String,
     label: String,
     url: String,
+    skip: Option<Vec<String>>,
 ) -> Result<SourceView, String> {
     require_main(&window)?;
     let id = format!("{:x}", now_ms() * 1000 + (state.next_msg_id.fetch_add(1, Ordering::Relaxed) % 1000));
     // The chat page starts out of sight; "Open chat page" brings it up if the site wants a
     // log-in or a check.
-    let src = Source { id: id.clone(), platform, label, url, visible: false };
+    let src = Source { id: id.clone(), platform, label, url, visible: false, skip: skip.unwrap_or_default() };
     open_source_window(&app, &src)?;
     state.saved.lock().unwrap().sources.push(src.clone());
     state.persist();
     update_background(&state);
     emit_sources(&app, &state);
-    Ok(SourceView { source: src, status: SourceStatus::default() })
+    Ok(SourceView { source: src, status: SourceStatus::default(), parent: None, channel: None })
 }
 
 #[tauri::command]
 fn remove_source(app: AppHandle, window: tauri::Window, state: St<'_>, id: String) -> Result<(), String> {
     require_main(&window)?;
-    if let Some(w) = app.get_webview_window(&format!("src-{id}")) {
-        let _ = w.destroy();
-    }
-    #[cfg(mobile)]
-    native::call("close", json!({ "id": id }));
     state.saved.lock().unwrap().sources.retain(|s| s.id != id);
-    state.status.lock().unwrap().remove(&id);
+    state.channels.lock().unwrap().remove(&id);
+    let extras: Vec<String> = state.extras.lock().unwrap().iter().filter(|e| e.channel == id).map(|e| e.source.id.clone()).collect();
+    close_page(&app, &state, &id);
+    for extra in &extras {
+        close_page(&app, &state, extra);
+    }
     state.persist();
     update_background(&state);
     emit_sources(&app, &state);
@@ -646,12 +730,8 @@ async fn set_source_visible(
     visible: bool,
 ) -> Result<(), String> {
     require_main(&window)?;
-    let src = {
-        let mut saved = state.saved.lock().unwrap();
-        let s = saved.sources.iter_mut().find(|s| s.id == id).ok_or("unknown source")?;
-        s.visible = visible;
-        s.clone()
-    };
+    state.set_visible(&id, visible);
+    let src = state.source(&id).ok_or("unknown source")?;
     #[cfg(desktop)]
     match app.get_webview_window(&format!("src-{id}")) {
         Some(w) => {
@@ -670,7 +750,6 @@ async fn set_source_visible(
         let _ = &src;
         native::call("show", json!({ "id": id, "visible": visible }));
     }
-    state.persist();
     emit_sources(&app, &state);
     Ok(())
 }
@@ -678,15 +757,7 @@ async fn set_source_visible(
 #[tauri::command]
 async fn reload_source(app: AppHandle, window: tauri::Window, state: St<'_>, id: String) -> Result<(), String> {
     require_main(&window)?;
-    let src = state
-        .saved
-        .lock()
-        .unwrap()
-        .sources
-        .iter()
-        .find(|s| s.id == id)
-        .cloned()
-        .ok_or("unknown source")?;
+    let src = state.source(&id).ok_or("unknown source")?;
     load_again(&app, &state, &src)?;
     emit_sources(&app, &state);
     Ok(())
@@ -707,6 +778,239 @@ fn load_again(app: &AppHandle, shared: &Shared, src: &Source) -> Result<(), Stri
             w.navigate(page_url(&src.url)?).map_err(|e| e.to_string())?;
         }
         None => open_source_window(app, src)?,
+    }
+    Ok(())
+}
+
+/// Closes a source's chat page and forgets its status.
+fn close_page(app: &AppHandle, shared: &Shared, id: &str) {
+    if let Some(w) = app.get_webview_window(&format!("src-{id}")) {
+        let _ = w.destroy();
+    }
+    #[cfg(mobile)]
+    native::call("close", json!({ "id": id }));
+    shared.extras.lock().unwrap().retain(|e| e.source.id != id);
+    shared.status.lock().unwrap().remove(id);
+}
+
+// ---------- YouTube channels ----------
+//
+// A channel can have several live streams, each with a chat of its own. The source's own page
+// reads one of them and asks YouTube every minute what else is on (youtube-channel.js);
+// RealLine opens a page for each of the others and closes it when that stream is over.
+
+/// Chat pages for one channel at most: each is a web page of its own.
+const MAX_STREAMS: usize = 8;
+/// A stream missing from this many checks in a row (a minute apart) is over. More than one,
+/// so a hiccup on YouTube's side doesn't close a chat that is still going.
+const MISSED_CHECKS: u8 = 2;
+
+/// What to do after a check of a channel's streams.
+#[derive(Default, PartialEq, Debug)]
+struct StreamPlan {
+    /// The source's own page should stop reading its stream.
+    leave: bool,
+    /// The stream it should open, if it isn't reading one.
+    open: Option<String>,
+    /// Streams to open a page for, and to close the page of.
+    add: Vec<LiveStream>,
+    close: Vec<String>,
+}
+
+/// `missed` counts for the stream being read and for each extra page include this check.
+fn plan_streams(streams: &[LiveStream], skip: &[String], reading: Option<(&str, u8)>, extras: &[(&str, u8)]) -> StreamPlan {
+    let over = |video: &str, missed: u8| skip.iter().any(|s| s == video) || missed >= MISSED_CHECKS;
+    let mut plan = StreamPlan {
+        leave: reading.is_some_and(|(v, missed)| over(v, missed)),
+        close: extras.iter().filter(|(v, missed)| over(v, *missed)).map(|(v, _)| v.to_string()).collect(),
+        ..Default::default()
+    };
+    // Its page comes back within a second to ask for another stream.
+    if plan.leave {
+        return plan;
+    }
+    // Around-the-clock channels have dozens of streams: read only the main one until the
+    // person has picked.
+    let room = if skip.is_empty() && streams.len() > MAX_STREAMS { 1 } else { MAX_STREAMS };
+    let mut count = usize::from(reading.is_some()) + extras.len() - plan.close.len();
+    for s in streams {
+        let taken = reading.is_some_and(|(v, _)| v == s.video) || extras.iter().any(|(v, _)| *v == s.video);
+        if taken || count >= room || skip.contains(&s.video) {
+            continue;
+        }
+        if reading.is_none() && plan.open.is_none() {
+            plan.open = Some(s.video.clone());
+        } else {
+            plan.add.push(s.clone());
+        }
+        count += 1;
+    }
+    plan
+}
+
+/// Takes in what a channel's page found: answers what that page should do, and opens and
+/// closes the pages of the channel's other streams.
+fn update_channel(app: &AppHandle, shared: &Shared, id: &str, reading: Option<String>, mut found: Channel) -> Value {
+    // Only a source that is a YouTube channel has other streams to open.
+    let is_channel = |s: &Source| Url::parse(&s.url).is_ok_and(|u| youtube_channel(&u).is_some());
+    let Some(src) = shared.source(id).filter(is_channel) else { return Value::Null };
+    let safe = |v: &str| v.len() == 11 && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    found.streams.retain(|s| safe(&s.video));
+    found.streams.truncate(200);
+    let live = |v: &str| found.streams.iter().any(|s| s.video == v);
+    let mut channels = shared.channels.lock().unwrap();
+    let before = channels.get(id).cloned().unwrap_or_default();
+    found.missed = match &reading {
+        Some(v) if !live(v) => if before.reading == reading { before.missed.saturating_add(1) } else { 1 },
+        _ => 0,
+    };
+    let plan = {
+        let mut extras = shared.extras.lock().unwrap();
+        for e in extras.iter_mut().filter(|e| e.channel == id) {
+            e.missed = if live(&e.video) { 0 } else { e.missed.saturating_add(1) };
+        }
+        let mine: Vec<(&str, u8)> = extras.iter().filter(|e| e.channel == id).map(|e| (e.video.as_str(), e.missed)).collect();
+        plan_streams(&found.streams, &src.skip, reading.as_deref().map(|v| (v, found.missed)), &mine)
+    };
+    found.reading = if plan.leave { None } else { reading.or_else(|| plan.open.clone()) };
+    channels.insert(id.to_string(), found);
+    drop(channels);
+
+    for video in &plan.close {
+        close_page(app, shared, &extra_id(id, video));
+    }
+    for s in &plan.add {
+        let extra = Source {
+            id: extra_id(id, &s.video),
+            platform: src.platform.clone(),
+            label: if s.title.is_empty() { src.label.clone() } else { s.title.clone() },
+            url: format!("https://www.youtube.com/live_chat?is_popout=1&v={}", s.video),
+            visible: false,
+            skip: Vec::new(),
+        };
+        shared.extras.lock().unwrap().push(ExtraPage { source: extra.clone(), channel: id.to_string(), video: s.video.clone(), missed: 0 });
+        if let Err(e) = open_source_window(app, &extra) {
+            eprintln!("could not open stream {}: {e}", s.video);
+            close_page(app, shared, &extra.id);
+        }
+    }
+    emit_sources(app, shared);
+    let others = shared.extras.lock().unwrap().iter().filter(|e| e.channel == id).count();
+    json!({ "leave": plan.leave, "open": plan.open, "others": others })
+}
+
+fn extra_id(channel: &str, video: &str) -> String {
+    format!("{channel}-{video}")
+}
+
+#[tauri::command]
+async fn channel_streams(
+    app: AppHandle,
+    window: tauri::Window,
+    state: St<'_>,
+    source: String,
+    reading: Option<String>,
+    channel: Channel,
+) -> Result<Value, String> {
+    require_source(&window, &source)?;
+    Ok(update_channel(&app, &state, &source, reading, channel))
+}
+
+/// Which of a channel's streams to leave out. New streams are read unless they're in here.
+#[tauri::command]
+async fn set_channel_streams(app: AppHandle, window: tauri::Window, state: St<'_>, id: String, skip: Vec<String>) -> Result<(), String> {
+    require_main(&window)?;
+    let src = {
+        let mut saved = state.saved.lock().unwrap();
+        let s = saved.sources.iter_mut().find(|s| s.id == id).ok_or("unknown source")?;
+        s.skip = skip.into_iter().take(500).collect();
+        s.clone()
+    };
+    state.persist();
+    let Some(known) = state.channels.lock().unwrap().get(&id).cloned() else { return Ok(()) };
+    let answer = update_channel(&app, &state, &id, known.reading.clone(), known);
+    // The page reads a stream that is now left out, or has none and there is one for it.
+    if answer["leave"] == true || answer["open"].is_string() {
+        load_again(&app, &state, &src)?;
+        emit_sources(&app, &state);
+    }
+    Ok(())
+}
+
+/// The lookup page's id among the source pages.
+const LOOKUP: &str = "lookup";
+
+/// Opens or closes the hidden page that finds channels, along with the "Add YouTube" window.
+#[tauri::command]
+async fn youtube_lookup_page(app: AppHandle, window: tauri::Window, state: St<'_>, open: bool) -> Result<(), String> {
+    require_main(&window)?;
+    if !open {
+        *state.lookup.lock().unwrap() = Lookup::default();
+        close_page(&app, &state, LOOKUP);
+        return Ok(());
+    }
+    let page = Source {
+        id: LOOKUP.into(),
+        platform: "youtube".into(),
+        label: "Find a channel".into(),
+        url: String::new(),
+        visible: false,
+        skip: Vec::new(),
+    };
+    let script = YOUTUBE_CHANNEL
+        .replacen("__SOURCE_ID__", &json!(LOOKUP).to_string(), 1)
+        .replacen("__CHANNEL__", &json!({ "lookup": true }).to_string(), 1);
+    open_page(&app, &page, Url::parse(YOUTUBE_EMPTY).unwrap(), &script)
+}
+
+/// Finds a channel and its live streams: {"found": {name, picture, streams} or null}, or {"error"}.
+#[tauri::command]
+async fn youtube_lookup(app: AppHandle, window: tauri::Window, state: St<'_>, url: String) -> Result<Value, String> {
+    let parsed = Url::parse(&url).map_err(|e| e.to_string())?;
+    let channel = youtube_channel(&parsed).ok_or("not a channel")?;
+    youtube_lookup_page(app, window, state.clone(), true).await?;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    {
+        let mut lookup = state.lookup.lock().unwrap();
+        // A newer question replaces the one before it, whose asker gets an error.
+        lookup.id += 1;
+        lookup.question = Some(json!({ "id": lookup.id, "channel": channel }));
+        lookup.answer = Some(tx);
+    }
+    match tokio::time::timeout(std::time::Duration::from_secs(20), rx).await {
+        Ok(Ok(answer)) => Ok(answer),
+        Ok(Err(_)) => Err("replaced".into()),
+        Err(_) => Ok(json!({ "error": "can't reach YouTube" })),
+    }
+}
+
+fn next_lookup(shared: &Shared) -> Value {
+    shared.lookup.lock().unwrap().question.take().unwrap_or(Value::Null)
+}
+
+fn finish_lookup(shared: &Shared, id: u64, result: Value) {
+    let mut lookup = shared.lookup.lock().unwrap();
+    if lookup.id == id {
+        if let Some(answer) = lookup.answer.take() {
+            let _ = answer.send(result);
+        }
+    }
+}
+
+#[tauri::command]
+fn lookup_next(window: tauri::Window, state: St<'_>, source: String) -> Result<Value, String> {
+    require_source(&window, &source)?;
+    if source != LOOKUP {
+        return Err("not allowed from this window".into());
+    }
+    Ok(next_lookup(&state))
+}
+
+#[tauri::command]
+fn lookup_done(window: tauri::Window, state: St<'_>, source: String, id: u64, result: Value) -> Result<(), String> {
+    require_source(&window, &source)?;
+    if source == LOOKUP {
+        finish_lookup(&state, id, result);
     }
     Ok(())
 }
@@ -996,7 +1300,19 @@ async fn bridge(AxState(shared): AxState<Arc<Shared>>, headers: axum::http::Head
         }
         return ([(header::CONTENT_TYPE, "application/json")], json!({ "ok": true, "value": null }).to_string()).into_response();
     }
-    let known = shared.saved.lock().unwrap().sources.iter().any(|s| s.id == source);
+    // The page that finds channels for the "Add YouTube" window.
+    if source == LOOKUP {
+        let value = match req["cmd"].as_str().unwrap_or("") {
+            "lookup_next" => next_lookup(&shared),
+            "lookup_done" => {
+                finish_lookup(&shared, args["id"].as_u64().unwrap_or(0), args["result"].clone());
+                Value::Null
+            }
+            _ => Value::Null,
+        };
+        return ([(header::CONTENT_TYPE, "application/json")], json!({ "ok": true, "value": value }).to_string()).into_response();
+    }
+    let known = shared.source(&source).is_some();
     let result: Result<Value, String> = if !known {
         Err("unknown source".into())
     } else {
@@ -1021,13 +1337,13 @@ async fn bridge(AxState(shared): AxState<Arc<Shared>>, headers: axum::http::Head
                 );
                 Ok(Value::Null)
             }
+            "channel_streams" => match serde_json::from_value::<Channel>(args["channel"].clone()) {
+                Ok(channel) => Ok(update_channel(app, &shared, &source, args["reading"].as_str().map(String::from), channel)),
+                Err(e) => Err(e.to_string()),
+            },
             // The chat page was put away with Done or Back.
             "set_visible" => {
-                let visible = args["visible"].as_bool().unwrap_or(false);
-                if let Some(s) = shared.saved.lock().unwrap().sources.iter_mut().find(|s| s.id == source) {
-                    s.visible = visible;
-                }
-                shared.persist();
+                shared.set_visible(&source, args["visible"].as_bool().unwrap_or(false));
                 emit_sources(app, &shared);
                 Ok(Value::Null)
             }
@@ -1327,6 +1643,9 @@ pub fn run() {
             let shared = Arc::new(Shared {
                 saved: Mutex::new(saved),
                 status: Mutex::new(HashMap::new()),
+                channels: Mutex::new(HashMap::new()),
+                extras: Mutex::new(Vec::new()),
+                lookup: Mutex::new(Lookup::default()),
                 tx,
                 port: Mutex::new(0),
                 config_path,
@@ -1383,13 +1702,7 @@ pub fn run() {
                     let _ = window.hide();
                     let app = window.app_handle();
                     if let Some(shared) = app.try_state::<Arc<Shared>>() {
-                        {
-                            let mut saved = shared.saved.lock().unwrap();
-                            if let Some(s) = saved.sources.iter_mut().find(|s| s.id == id) {
-                                s.visible = false;
-                            }
-                        }
-                        shared.persist();
+                        shared.set_visible(id, false);
                         emit_sources(app, &shared);
                     }
                 } else if label == "main" {
@@ -1417,6 +1730,12 @@ pub fn run() {
             capture_settings,
             source_ready,
             source_notice,
+            channel_streams,
+            set_channel_streams,
+            youtube_lookup_page,
+            youtube_lookup,
+            lookup_next,
+            lookup_done,
             background_status,
             allow_background,
             open_link,
@@ -1426,4 +1745,70 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running RealLine");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn live(videos: &[&str]) -> Vec<LiveStream> {
+        videos.iter().map(|v| LiveStream { video: v.to_string(), title: String::new() }).collect()
+    }
+    fn added(plan: &StreamPlan) -> Vec<&str> {
+        plan.add.iter().map(|s| s.video.as_str()).collect()
+    }
+
+    #[test]
+    fn reads_every_stream() {
+        let plan = plan_streams(&live(&["a", "b", "c"]), &[], None, &[]);
+        assert_eq!((plan.open.as_deref(), added(&plan)), (Some("a"), vec!["b", "c"]));
+        // The next check finds everything in place.
+        assert_eq!(plan_streams(&live(&["a", "b", "c"]), &[], Some(("a", 0)), &[("b", 0), ("c", 0)]), StreamPlan::default());
+    }
+
+    #[test]
+    fn follows_streams_starting_and_ending() {
+        let plan = plan_streams(&live(&["a", "b"]), &[], Some(("a", 0)), &[]);
+        assert_eq!((plan.open.as_deref(), added(&plan)), (None, vec!["b"]));
+        // Missing once can be a hiccup; twice in a row is over.
+        assert_eq!(plan_streams(&live(&["a"]), &[], Some(("a", 0)), &[("b", 1)]), StreamPlan::default());
+        assert_eq!(plan_streams(&live(&["a"]), &[], Some(("a", 0)), &[("b", 2)]).close, ["b"]);
+        assert!(plan_streams(&live(&["b"]), &[], Some(("a", 2)), &[("b", 0)]).leave);
+        // Its own stream over, the other one has its page already: nothing to open.
+        assert_eq!(plan_streams(&live(&["b"]), &[], None, &[("b", 0)]), StreamPlan::default());
+        assert_eq!(plan_streams(&live(&["c", "b"]), &[], None, &[("b", 0)]).open.as_deref(), Some("c"));
+        assert_eq!(plan_streams(&[], &[], None, &[]), StreamPlan::default());
+    }
+
+    #[test]
+    fn leaves_out_what_was_unticked() {
+        let skip = ["a".to_string(), "c".to_string()];
+        let plan = plan_streams(&live(&["a", "b", "c", "d"]), &skip, None, &[]);
+        assert_eq!((plan.open.as_deref(), added(&plan)), (Some("b"), vec!["d"]));
+        let plan = plan_streams(&live(&["a", "b", "c"]), &skip, Some(("a", 0)), &[("b", 0), ("c", 0)]);
+        assert!(plan.leave && plan.close == ["c"]);
+    }
+
+    #[test]
+    fn keeps_the_number_of_pages_down() {
+        let names: Vec<String> = (0..22).map(|n| format!("v{n}")).collect();
+        let many = live(&names.iter().map(String::as_str).collect::<Vec<_>>());
+        // Nothing picked yet: only the main stream.
+        let plan = plan_streams(&many, &[], None, &[]);
+        assert_eq!((plan.open.as_deref(), plan.add.len()), (Some("v0"), 0));
+        // Picked, but more than fit: the first eight.
+        let plan = plan_streams(&many, &["v0".to_string()], None, &[]);
+        assert_eq!((plan.open.as_deref(), plan.add.len()), (Some("v1"), MAX_STREAMS - 1));
+        // A ninth stream starts: the eight being read stay.
+        let extras: Vec<(&str, u8)> = names[1..8].iter().map(|v| (v.as_str(), 0)).collect();
+        assert_eq!(plan_streams(&many[..9], &[], Some(("v0", 0)), &extras), StreamPlan::default());
+    }
+
+    #[test]
+    fn tells_channels_from_other_links() {
+        let channel = |u: &str| youtube_channel(&Url::parse(u).unwrap());
+        assert_eq!(channel("https://www.youtube.com/@LofiGirl/live"), Some(json!({ "path": "/@LofiGirl" })));
+        assert_eq!(channel("https://www.youtube.com/results?search_query=Lofi%20Girl"), Some(json!({ "search": "Lofi Girl" })));
+        assert_eq!(channel("https://www.youtube.com/live_chat?is_popout=1&v=4t4AQ15yj1M"), None);
+    }
 }

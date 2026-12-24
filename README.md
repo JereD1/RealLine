@@ -9,7 +9,7 @@ Twitch, Kick, Facebook, Instagram, Rumble, X, Discord and more, and shows it on 
 - **One app for every platform.** Add your channels and all chat lands in one overlay and one live feed.
 - **TikTok LIVE chat and gifts**, read straight from the stream. Click **Log in to TikTok** once on TikTok's
   own page; without a login, TikTok allows about 15 minutes of LIVE a day.
-- **YouTube by channel name.** Add your channel once and RealLine finds each new live stream by itself.
+- **YouTube by channel name.** Add your channel once and RealLine finds all its live streams by itself, also when several run at once. Tick the ones you want.
 - **Style it in seconds.** Pick a look, then change colours, fonts, sizes and animations with a live preview.
 - **One link for OBS.** Copy it once; it works in OBS on any computer and updates live as you edit.
 - **Small and private.** About 8 MB, no account, no ads. Chat goes from RealLine to your overlay
@@ -102,14 +102,14 @@ Status for each source is also readable at `http://127.0.0.1:8789/status`.
 |---|---|
 | `app/src-tauri/src/lib.rs` | Rust core: source windows, message relay, local overlay server (`main.rs` starts it on desktop) |
 | `app/src-tauri/src/tiktok-live.js` | Reads TikTok LIVE chat and gifts from the stream's data |
-| `app/src-tauri/src/youtube-channel.js` | Finds what a YouTube channel is streaming and opens that stream's chat |
+| `app/src-tauri/src/youtube-channel.js` | Finds which live streams a YouTube channel has on and opens their chats |
 | `app/src-tauri/android/` | Android: chat pages, background service (built by `.github/workflows/android.yml`) |
 | `app/src-tauri/src/shim.js` | Stand-in for the browser-extension API the capture scripts expect |
 | `app/src-tauri/src/relay.html` | Hidden page that sends overlay traffic to the online overlay |
 | `app/ui/` | Main window (Sources, Chat Overlay Editor). Design rules: `DESIGN.md` |
 | `app/ui/schema.js` | Every overlay setting and preset; drives the editor and the overlay |
 | `app/overlay/overlay.html` | The page OBS loads, from RealLine or from a web host |
-| `app/site/` | The website at realline.netlify.app: text, styles, downloads and the looks demo |
+| `app/site/` | The website at realline.netlify.app: text, styles, downloads, the line map and the looks demo (see "The website" in `DESIGN.md`) |
 | `app/capture/` | Capture scripts copied from Social Stream (generated) |
 | `app/tools/sync_capture.py` | Re-copies capture scripts from an updated Social Stream checkout |
 | `app/tools/build_overlay_site.py` | Builds the overlay page folder Netlify publishes (see `netlify.toml`) |
@@ -141,8 +141,7 @@ A Mac app has to be built on a Mac. Two ways:
 - **Releasing:** set the new version in `app/src-tauri/tauri.conf.json` and `Cargo.toml`,
   update "What's new" in [RELEASE_NOTES.md](RELEASE_NOTES.md), then push a matching tag
   (`git tag v0.1.2`, `git push origin v0.1.2`). The workflow publishes a "v0.1.2 RELEASE"
-  page with the notes, the how-to picture (`docs/how-to.png`), a downloads table and all
-  eight files.
+  page with the notes, their pictures (`docs/release/`), a downloads table and all the files.
 - **On a Mac:** run `./build-mac.sh`. It installs what's missing (Apple's command line
   tools, the Tauri CLI) and builds a universal app and disk image into
   `app/src-tauri/target/universal-apple-darwin/release/bundle/`. Install Rust first from

@@ -25,6 +25,9 @@
     "allow-open-link",
     "allow-tiktok-account",
     "allow-tiktok-login",
-    "allow-tiktok-logout"
+    "allow-tiktok-logout",
+    "allow-set-channel-streams",
+    "allow-youtube-lookup-page",
+    "allow-youtube-lookup"
   ]
 }

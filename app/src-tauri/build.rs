@@ -37,6 +37,12 @@ fn main() {
             "capture_settings",
             "source_ready",
             "source_notice",
+            "channel_streams",
+            "set_channel_streams",
+            "youtube_lookup_page",
+            "youtube_lookup",
+            "lookup_next",
+            "lookup_done",
         ]),
     ))
     .expect("failed to run tauri-build");

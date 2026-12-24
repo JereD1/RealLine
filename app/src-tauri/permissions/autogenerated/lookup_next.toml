@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lookup-next"
+description = "Enables the lookup_next command without any pre-configured scope."
+commands.allow = ["lookup_next"]
+
+[[permission]]
+identifier = "deny-lookup-next"
+description = "Denies the lookup_next command without any pre-configured scope."
+commands.deny = ["lookup_next"]

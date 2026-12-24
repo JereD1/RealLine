@@ -148,6 +148,10 @@ main { flex: 1; min-height: 0; }
 .status.ok .pulse, .status.wait .pulse { animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .chat-actions { display: flex; gap: 4px; align-items: center; }
+/* a channel's other streams, under the channel they belong to */
+.source-row.extra { padding-left: 38px; border-top-color: transparent; }
+.source-row.extra > .platform-icon { width: 22px; height: 22px; justify-self: end; }
+.stream-title { font-size: 13px; line-height: 18px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* live chat */
 .feed { width: 340px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--surface-1); border-left: 1px solid var(--line); }
@@ -288,6 +292,25 @@ dialog .optional { color: var(--text-3); font-weight: 400; }
 dialog textarea { margin-top: 12px; }
 .opens { margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--text-3); overflow-wrap: anywhere; }
 .opens .i { width: 12px; height: 12px; vertical-align: -2px; color: var(--ok); }
+/* the YouTube channel that was found, and its live streams */
+.channel { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-1); overflow: hidden; }
+.channel > p { padding: 10px 14px; font-size: 13px; line-height: 18px; color: var(--text-2); }
+.channel-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.channel-head img { width: 36px; height: 36px; border-radius: 50%; background: var(--surface-3); flex: none; }
+.channel-head b { display: block; font: 600 14px/20px var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-head div { min-width: 0; }
+.channel-head span { font-size: 13px; line-height: 18px; color: var(--text-2); }
+.channel-head .on { color: var(--ok); }
+.pick-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 14px; min-height: 36px; border-top: 1px solid var(--line); font-size: 13px; line-height: 18px; color: var(--text-2); }
+.pick-bar .link-btn { flex: none; min-height: 24px; }
+.channel ul { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow: auto; border-top: 1px solid var(--line); }
+.channel li + li { border-top: 1px solid var(--line); }
+dialog .channel label.check { margin: 0; padding: 8px 14px; align-items: center; min-height: 52px; font-size: 13px; line-height: 18px; }
+.channel label.check:hover { background: var(--surface-2); }
+.channel label.check img { width: 64px; height: 36px; object-fit: cover; border-radius: 4px; background: var(--surface-3); flex: none; }
+.channel label.check span { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.channel label.check:has(input:disabled) { color: var(--text-3); cursor: default; }
+.channel .note { border-top: 1px solid var(--line); }
 dialog label.check { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 0; font-weight: 400; cursor: pointer; }
 dialog label.check[hidden] { display: none; }
 .check input { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
@@ -343,7 +366,7 @@ dialog label.check[hidden] { display: none; }
 	.source-row > .chat-info { grid-column: 2; grid-row: 1; }
 	.chat-actions { display: contents; }
 	.source-row [data-act="more"] { grid-column: 3; grid-row: 1; }
-	.source-row [data-act="window"] { grid-column: 2 / 4; grid-row: 2; justify-self: start; }
+	.source-row [data-act="window"], .source-row [data-act="streams"] { grid-column: 2 / 4; grid-row: 2; justify-self: start; }
 }
 @media (max-width: 760px) {
 	#topbar { height: auto; flex-wrap: wrap; padding: 8px 12px; row-gap: 0; }
@@ -383,6 +406,7 @@ body.android .android-only { display: flex; }
 	.msg-list { padding: 0 14px; }
 	.platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.source-row { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px 10px; padding: 12px 10px 12px 12px; }
+	.source-row.extra { padding-left: 28px; }
 	#android-note, #add-tiktok, .tiktok-account:not(.in) { flex-direction: column; align-items: stretch; }
 	/* the preview's controls stay on one line that scrolls sideways */
 	.stage-toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 10px; padding: 8px 10px; scrollbar-width: none; }

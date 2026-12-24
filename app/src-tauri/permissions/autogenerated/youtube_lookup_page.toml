@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-youtube-lookup-page"
+description = "Enables the youtube_lookup_page command without any pre-configured scope."
+commands.allow = ["youtube_lookup_page"]
+
+[[permission]]
+identifier = "deny-youtube-lookup-page"
+description = "Denies the youtube_lookup_page command without any pre-configured scope."
+commands.deny = ["youtube_lookup_page"]

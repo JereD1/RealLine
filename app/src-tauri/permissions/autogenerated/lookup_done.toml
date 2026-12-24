@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lookup-done"
+description = "Enables the lookup_done command without any pre-configured scope."
+commands.allow = ["lookup_done"]
+
+[[permission]]
+identifier = "deny-lookup-done"
+description = "Denies the lookup_done command without any pre-configured scope."
+commands.deny = ["lookup_done"]

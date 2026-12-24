@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-channel-streams"
+description = "Enables the set_channel_streams command without any pre-configured scope."
+commands.allow = ["set_channel_streams"]
+
+[[permission]]
+identifier = "deny-set-channel-streams"
+description = "Denies the set_channel_streams command without any pre-configured scope."
+commands.deny = ["set_channel_streams"]
