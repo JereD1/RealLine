@@ -111,6 +111,45 @@ every control has a name, no target under 24×24 px. Keyboard: tab order top bar
 Esc closes dialogs and menus, arrows work in menus and segmented controls. At 200% zoom the
 side panels stack under the main content. Not yet tested with NVDA or VoiceOver.
 
+## The website
+
+The app is quiet on purpose. The website (`app/site/`) has the opposite job: be remembered. It has
+its own look, and these rules keep it in one piece.
+
+**The idea: a metro map.** Every platform is a colored line. They all join RealLine's one indigo
+line, which leaves the badge, runs down the page through three stops, opens into the indigo phone
+block, and splits again into one line per device. The line always means something: it is the path
+your chat takes. Don't use it as decoration.
+
+| Token | Value | Use |
+|---|---|---|
+| `--ground` | `#0b0b0d` | Page, the same near-black as the app |
+| `--ink` / `--ink-2` | `#f4f4f7` / `#aeaeb9` | Text / secondary text (8:1 or more on the ground) |
+| `--line` | `#5b54f0` | RealLine's line, the main button, the phone block. The app's indigo made a little brighter: 3.7:1 on the page, and white text on it is 5.3:1 |
+| `--bed` | `#2b2b3a` | The part of the line you haven't reached yet |
+| `--surface` / `--rule` | `#1d1d22` / `#2a2a31` | Download buttons / hairlines between rows |
+| `--night` | `#060a26` | The looks section |
+
+A light version was tried on 2026-12-24 and turned down: the website is dark, like the app.
+
+Platform line colors are in `COLORS` in `site.js`; they are used for the lines only.
+
+- **Type:** Radio Canada Big (drawn for a broadcaster, SIL Open Font License), served from
+  `app/site/fonts/`. Headings 640, tight (-0.035em), up to 124 px. No small labels above headings.
+- **Shape:** round line ends, so buttons and tags are full pills; pictures 18 px.
+- **Depth:** no shadows and no glows. App pictures are dark like the page, so they sit on the dusk
+  artwork to stand out.
+- **Stops:** white circles with an indigo ring. Numbers only for the three steps, which are in order.
+- **Motion:** the lines draw in once; each sample message then rides its line through the badge and
+  lands on the stream; the page line grows as you scroll. Everything stops off screen, with Pause,
+  and when the system asks for reduced motion.
+- **Pictures:** the stream is the real overlay page over our own 3D loops (`dusk.mp4`, `night.mp4`,
+  `cat.mp4`, made in Blender for this site). App pictures are real screens with sample data; phones
+  get phone-size ones (`*-phone.webp`).
+- **Small screens (under 1080 px):** the map turns to run downwards and the line moves to the left edge.
+- **Overlay links must stay light:** nothing from the website may load when the address has a session
+  code. Videos start from `data-src`, pictures are lazy.
+
 ## Not yet
 
 - Light theme following the system setting.

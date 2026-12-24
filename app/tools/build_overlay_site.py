@@ -7,7 +7,8 @@ Writes dist/overlay-site/ and dist/overlay-site.zip:
                added for people who open the address itself, without an overlay session code
   schema.js    overlay settings and defaults (app/ui/schema.js)
   logo.png     the RealLine logo
-  img/         pictures for the website
+  img/         pictures and videos for the website
+  fonts/       the website's font (Radio Canada Big, SIL Open Font License)
   icons/       platform icons
 
 Drag the folder onto https://app.netlify.com/drop (or upload it to any https host),
@@ -45,6 +46,7 @@ def main():
     (OUT / "icons").mkdir(parents=True)
     (OUT / "index.html").write_text(build_page(), encoding="utf-8", newline="\n")
     shutil.copytree(APP / "site" / "img", OUT / "img")
+    shutil.copytree(APP / "site" / "fonts", OUT / "fonts")
     shutil.copyfile(APP / "ui" / "schema.js", OUT / "schema.js")
     shutil.copyfile(APP / "ui" / "logo.png", OUT / "logo.png")
     for icon in (APP / "overlay" / "icons").glob("*.png"):
