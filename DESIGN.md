@@ -74,7 +74,9 @@ All colors are CSS variables in `app/ui/style.css`. Contrast is measured on the 
 | `--slider` | `#7b75ff` | Sliders, ticked boxes | |
 | `--ok` / `--live` / `--warn` / `--danger` | `#3ecf7a` / `#f04747` / `#ffc94d` / `#ff9a94` | OBS connected / a chat being read / needs a look / went wrong | Never color alone: words say it too |
 
-- **Type:** Inter, in the app itself (`app/ui/fonts/`, SIL Open Font License) so it looks the same offline.
+- **Type:** Inter 4, in the app itself (`app/ui/fonts/`, SIL Open Font License) so it looks the same offline.
+  The file comes from Blender, whose copy uses number-column digits, a wide hyphen and a barred I by default;
+  ours points those characters back at Inter's normal ones. The website has a copy with Latin letters only.
   14/20 for text, 13 for details, 16/600 for headings, 20/650 for page titles. Phones: 15 to 16.
 - **Shape:** buttons are pills (36 px high, 44 or more for fingers), fields and rows 8 px, pictures and
   menus 12 px, dialogs 16 px.
@@ -110,45 +112,33 @@ with NVDA or VoiceOver.
 
 ## The website
 
-*This is the website as it is now. It gets the look above together with the new app; the design for it is
-approved.*
+The website (`app/site/`) looks like the app: the same greys, one accent, the same type. It has one job:
+say what RealLine is, show it, and hand over the right file. (Chosen by the owner together with the app's
+design. The metro-map website from 2026-12-24 is in the history.)
 
-The app is quiet on purpose. The website (`app/site/`) has the opposite job: be remembered. It has
-its own look, and these rules keep it in one piece.
-
-**The idea: a metro map.** Every platform is a colored line. They all join RealLine's one indigo
-line, which leaves the badge, runs down the page through three stops, opens into the indigo phone
-block, and splits again into one line per device. The line always means something: it is the path
-your chat takes. Don't use it as decoration.
-
-| Token | Value | Use |
-|---|---|---|
-| `--ground` | `#0b0b0d` | Page, the same near-black as the app |
-| `--ink` / `--ink-2` | `#f4f4f7` / `#aeaeb9` | Text / secondary text (8:1 or more on the ground) |
-| `--line` | `#5b54f0` | RealLine's line, the main button, the phone block. The app's indigo made a little brighter: 3.7:1 on the page, and white text on it is 5.3:1 |
-| `--bed` | `#2b2b3a` | The part of the line you haven't reached yet |
-| `--surface` / `--rule` | `#1d1d22` / `#2a2a31` | Download buttons / hairlines between rows |
-| `--night` | `#060a26` | The looks section |
-
-A light version was tried on 2026-12-24 and turned down: the website is dark, like the app.
-
-Platform line colors are in `COLORS` in `site.js`; they are used for the lines only.
-
-- **Type:** Radio Canada Big (drawn for a broadcaster, SIL Open Font License), served from
-  `app/site/fonts/`. Headings 640, tight (-0.035em), up to 124 px. No small labels above headings.
-- **Shape:** round line ends, so buttons and tags are full pills; pictures 18 px.
-- **Depth:** no shadows and no glows. App pictures are dark like the page, so they sit on the dusk
-  artwork to stand out.
-- **Stops:** white circles with an indigo ring. Numbers only for the three steps, which are in order.
-- **Motion:** the lines draw in once; each sample message then rides its line through the badge and
-  lands on the stream; the page line grows as you scroll. Everything stops off screen, with Pause,
-  and when the system asks for reduced motion.
-- **Pictures:** the stream is the real overlay page over our own 3D loops (`dusk.mp4`, `night.mp4`,
-  `cat.mp4`, made in Blender for this site). App pictures are real screens with sample data; phones
-  get phone-size ones (`*-phone.webp`).
-- **Small screens (under 1080 px):** the map turns to run downwards and the line moves to the left edge.
+- **One idea per section:** a heading of a few words, a sentence or two, one picture. No small labels
+  above headings, no rows of feature cards.
+- **Order:** what it is and the button for your device, the app, the platforms, add a chat, looks, every
+  setting, the link in OBS, phones, downloads, questions.
+- **Colors:** the app's tokens. Running text is a little lighter than in the app (`#b4b4bd`), because
+  there is more of it to read. The accent is for the download button and links.
+- **Type:** Inter. The title is 40 to 68 px, headings 28 to 40, text 17/27, small text 15/22.
+- **Space:** 1120 px wide, 76 to 120 px between sections. Pictures have 14 px corners, buttons are pills.
+- **Pictures** are real screens with sample chats, taken at twice their size from the app's pages in a
+  browser (`app/tools/ui_dev.py`). Phones get the app's phone screens. Take them again when the app's look
+  changes. `social.png` is what shows when someone shares the link.
+- **Motion:** only the looks demo moves. It's the real overlay page over our own lake (`lake.mp4`, made in
+  Blender). It runs while it's on screen, has a Pause button, and stands still when the system asks for
+  reduced motion.
+- **Downloads** point at the files in the newest GitHub release, with the visitor's own device first. If
+  GitHub doesn't answer, the buttons open the release page.
 - **Overlay links must stay light:** nothing from the website may load when the address has a session
-  code. Videos start from `data-src`, pictures are lazy.
+  code. Pictures are lazy, the video starts from `data-src`, the font is only fetched by the script in
+  `head.html` and has its own name (`RealLine Inter`), so an overlay that uses Inter doesn't load it.
+
+Checked on 2026-12-29 at 21 sizes from 320 to 2560 px: nothing past the edges, no text under 5:1, every
+control named and reachable with the keyboard, works without JavaScript. About 0.3 MB before scrolling;
+on a mid-range phone with 4G the first picture is there after about a second, and nothing moves while loading.
 
 ## Not yet
 

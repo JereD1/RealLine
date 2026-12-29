@@ -22,7 +22,7 @@
 			case "tiktok_account": return Promise.resolve({ loggedIn: !!mockState.tiktok });
 			case "tiktok_login": setTimeout(function () { mockState.tiktok = true; emitLocal("tiktok", { loggedIn: true }); }, 1500); return Promise.resolve();
 			case "tiktok_logout": mockState.tiktok = false; emitLocal("tiktok", { loggedIn: false }); return Promise.resolve();
-			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.11", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
+			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.2.0", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
 			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
 			case "set_online_base":
 				if (args.url && !/^https:\/\//.test(args.url)) return Promise.reject("The address must start with https:// so OBS and browsers can load it.");
@@ -1558,12 +1558,15 @@
 			demoTick();
 		}, 1400 + Math.random() * 1600);
 	}
-	preview.addEventListener("load", function () {
+	function previewReady() {
 		if (!preview.srcdoc || previewState !== "loading") return;
 		previewState = "ready";
 		postPreview({ kind: "config", data: cfg });
 		fillStage();
-	});
+	}
+	// The overlay page says when it's ready. Its load event can come much later: it waits for the font.
+	window.addEventListener("message", function (e) { if (e.source === preview.contentWindow && e.data && e.data.realline === "ready") previewReady(); });
+	preview.addEventListener("load", previewReady);
 	var BACKGROUNDS = $("bg-choice"), WIDTHS = $("size-choice");
 	function setBackground(v) { BACKGROUNDS.value = v; stage.className = "stage bg-" + v; store("stageBg", v); }
 	function setWidth(v) { WIDTHS.value = v; store("stageWidth", v); fitStage(); }

@@ -1,146 +1,159 @@
 <div id="home">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="s-get" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <a class="skip" href="#main">Skip to content</a>
-<header class="wrap top">
-	<a class="brand" href="./"><img src="img/logo.webp" alt="" width="40" height="40" loading="lazy">RealLine</a>
-	<nav aria-label="Main">
-		<a class="wide" href="#how">How it works</a>
-		<a class="wide" href="#questions">Questions</a>
-		<a class="wide" href="https://github.com/JereD1/RealLine">GitHub</a>
-		<a class="nav-dl" href="#download">Download</a>
-	</nav>
+<header class="bar">
+	<div class="wrap">
+		<a class="brand" href="./"><img src="img/logo.webp" alt="" width="34" height="34" loading="lazy">RealLine</a>
+		<nav aria-label="Main">
+			<a href="#how">How it works</a>
+			<a href="#looks">Looks</a>
+			<a href="#questions">Questions</a>
+			<a href="https://github.com/JereD1/RealLine">GitHub</a>
+		</nav>
+		<a class="btn accent small" href="#download">Download</a>
+	</div>
 </header>
 
 <main id="main" tabindex="-1">
-	<svg class="trunk js-only" id="trunk" aria-hidden="true" focusable="false"></svg>
-
 	<section class="wrap hero">
-		<h1>All your live chats, <span>on one line</span></h1>
-		<div class="pitch">
-			<p class="lead">RealLine reads chat from TikTok, YouTube, Twitch, Kick and five more, and puts it on your stream in OBS.</p>
-			<a class="primary" id="dl-main" href="https://github.com/JereD1/RealLine/releases/latest"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 3v9m0 0 3.6-3.6M10 12 6.4 8.4M4 16.5h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="dl-main-text">Download RealLine</span></a>
-			<p class="facts">Free and open source, no RealLine account<span id="dl-version"></span></p>
+		<h1>All your live chats in one place</h1>
+		<p class="lead">RealLine reads chat from TikTok, YouTube, Twitch, Kick and five more, and puts it on your stream in OBS.</p>
+		<div class="actions">
+			<a class="btn accent" id="dl-main" href="#download"><svg width="20" height="20" aria-hidden="true"><use href="#s-get"/></svg><span id="dl-main-text">Download RealLine</span></a>
+			<a class="btn" id="dl-more" href="#download" hidden></a>
 		</div>
-
-		<div class="map" id="map">
-			<svg class="lines js-only" id="lines" aria-hidden="true" focusable="false"></svg>
-			<ul class="from" id="from" aria-label="RealLine reads chat from">
-				<li data-p="tiktok"><img src="icons/tiktok.png" alt="" width="30" height="30" loading="lazy"><span>TikTok</span></li>
-				<li data-p="youtube"><img src="icons/youtube.png" alt="" width="30" height="30" loading="lazy"><span>YouTube</span></li>
-				<li data-p="twitch"><img src="icons/twitch.png" alt="" width="30" height="30" loading="lazy"><span>Twitch</span></li>
-				<li data-p="kick"><img src="icons/kick.png" alt="" width="30" height="30" loading="lazy"><span>Kick</span></li>
-				<li data-p="facebook"><img src="icons/facebook.png" alt="" width="30" height="30" loading="lazy"><span>Facebook</span></li>
-				<li data-p="instagram"><img src="icons/instagram.png" alt="" width="30" height="30" loading="lazy"><span>Instagram</span></li>
-				<li data-p="rumble"><img src="icons/rumble.png" alt="" width="30" height="30" loading="lazy"><span>Rumble</span></li>
-				<li data-p="x"><img src="icons/x.png" alt="" width="30" height="30" loading="lazy"><span>X</span></li>
-				<li data-p="discord"><img src="icons/discord.png" alt="" width="30" height="30" loading="lazy"><span>Discord</span></li>
-			</ul>
-			<div class="hub js-only" id="hub" aria-hidden="true"><img src="img/logo.webp" alt="" width="88" height="88" loading="lazy"></div>
-			<div class="scene" id="scene">
-				<video class="game" data-src="img/dusk.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-				<div class="cam"><video data-src="img/cat.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
-				<iframe class="js-only" id="demo-hero" title="RealLine's chat overlay on a sample stream" tabindex="-1"></iframe>
-			</div>
-			<div class="under js-only">
-				<p>The real overlay, with sample messages</p>
-				<button type="button" class="pause">Pause</button>
-			</div>
-		</div>
+		<p class="fine">Free and open source, no RealLine account</p>
+		<picture class="big"><source media="(max-width: 760px)" srcset="img/phone.webp" width="780" height="1688"><img src="img/app.webp" width="2240" height="1296" loading="lazy" fetchpriority="high" alt="The RealLine app with five chats connected from Twitch, YouTube, TikTok and Kick."></picture>
 	</section>
 
-	<div id="how">
-	<section class="wrap step one" aria-labelledby="s1">
-		<span class="stop" aria-hidden="true">1</span>
+	<ul class="wrap platforms" aria-label="RealLine reads chat from">
+		<li><img src="icons/tiktok.png" alt="" width="22" height="22" loading="lazy">TikTok</li>
+		<li><img src="icons/youtube.png" alt="" width="22" height="22" loading="lazy">YouTube</li>
+		<li><img src="icons/twitch.png" alt="" width="22" height="22" loading="lazy">Twitch</li>
+		<li><img src="icons/kick.png" alt="" width="22" height="22" loading="lazy">Kick</li>
+		<li><img src="icons/facebook.png" alt="" width="22" height="22" loading="lazy">Facebook</li>
+		<li><img src="icons/instagram.png" alt="" width="22" height="22" loading="lazy">Instagram</li>
+		<li><img src="icons/rumble.png" alt="" width="22" height="22" loading="lazy">Rumble</li>
+		<li><img src="icons/x.png" alt="" width="22" height="22" loading="lazy">X</li>
+		<li><img src="icons/discord.png" alt="" width="22" height="22" loading="lazy">Discord</li>
+	</ul>
+
+	<section class="wrap pair" id="how" aria-labelledby="h-add">
 		<div class="say">
-			<h2 id="s1">Add your chats</h2>
-			<p>Pick a platform and type your channel name. For YouTube, RealLine finds all the live streams on your channel, now and next time, so you only add it once.</p>
-			<p>Every message lands in one list, next to your sources.</p>
+			<h2 id="h-add">Add a chat by name</h2>
+			<p>Type your channel name and pick where you stream. On YouTube, RealLine finds all the live streams on your channel, now and next time you go live.</p>
+			<p>Every message lands in one list, next to your chats.</p>
 		</div>
-		<div class="bleed"><picture><source media="(max-width: 720px)" srcset="img/sources-phone.webp" width="780" height="1632"><img src="img/sources.webp" width="1960" height="1280" loading="lazy" alt="RealLine's Sources screen: platform buttons, three connected channels and one live chat list with messages from all of them."></picture></div>
+		<img class="shot" src="img/add.webp" width="1168" height="1164" loading="lazy" alt="A channel name typed in RealLine. It finds the YouTube channel with two live streams to pick from, and the same name on Twitch, Kick, TikTok and Instagram.">
 	</section>
 
-	<section class="stage" id="stage" aria-labelledby="s2">
-		<div class="backdrop"><video data-src="img/night.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
-		<div class="wrap step two">
-			<span class="stop" aria-hidden="true">2</span>
-			<div class="say">
-				<h2 id="s2">Pick a look</h2>
-				<p>Start from eight ready-made looks, then change the font, colors, size and animations. It shows in OBS right away.</p>
-				<div class="looks js-only" id="looks" role="radiogroup" aria-label="Try a look"></div>
-				<button type="button" class="pause js-only">Pause</button>
-			</div>
-			<div class="live js-only"><iframe id="demo-stage" title="RealLine's chat overlay in the look you picked" tabindex="-1"></iframe></div>
+	<section class="wrap" id="looks" aria-labelledby="h-look">
+		<div class="top">
+			<h2 id="h-look">Pick a look</h2>
+			<p>Start from eight ready-made looks. Whatever you pick shows in OBS right away.</p>
 		</div>
+		<div class="tabs js-only" id="tabs" role="radiogroup" aria-label="Try a look"></div>
+		<div class="stage" id="stage">
+			<img src="img/lake.webp" width="1600" height="900" loading="lazy" alt="">
+			<video data-src="img/lake.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+			<iframe class="js-only" id="demo" title="RealLine's chat overlay in the look you picked, with sample messages" tabindex="-1"></iframe>
+			<button type="button" class="js-only" id="pause">Pause</button>
+		</div>
+		<p class="fine js-only">The real overlay, with sample messages</p>
 	</section>
 
-	<section class="wrap step three" aria-labelledby="s3">
-		<span class="stop" aria-hidden="true">3</span>
+	<section class="wrap" aria-labelledby="h-all">
+		<div class="top">
+			<h2 id="h-all">Change every detail</h2>
+			<p>Colors, borders, fonts, sizes, animations, highlights and filters: 51 settings in all. Undo any step, save your own looks, or write your own CSS.</p>
+		</div>
+		<picture class="big"><source media="(max-width: 760px)" srcset="img/phone-editor.webp" width="780" height="1688"><img src="img/editor.webp" width="2104" height="1528" loading="lazy" alt="RealLine's overlay editor: a live preview, the looks, and settings such as style, background, corners, padding, border and shadow."></picture>
+	</section>
+
+	<section class="wrap pair" aria-labelledby="h-obs">
 		<div class="say">
-			<h2 id="s3">Paste one link in OBS</h2>
+			<h2 id="h-obs">Paste one link in OBS</h2>
 			<p>Copy your overlay link and add it to OBS as a Browser source. It also works with OBS on another computer, and in other streaming apps that can show a web page.</p>
 			<p>The app tells you when OBS is connected.</p>
 		</div>
-		<div class="card"><picture><source media="(max-width: 720px)" srcset="img/obs-phone.webp" width="716" height="1133"><img src="img/obs.webp" width="1080" height="920" loading="lazy" alt="RealLine's OBS guide: copy the link, add a Browser source, paste the link and set the size to 600 by 800."></picture></div>
+		<div class="paste" aria-hidden="true">
+			<p class="strip"><img src="img/logo.webp" alt="" width="28" height="28" loading="lazy"><b>RealLine</b><span class="on">OBS connected</span><span class="copy">Copy OBS link</span></p>
+			<div class="dialog">
+				<p class="name-of">New Browser source</p>
+				<div class="rows">
+					<p class="all"><b>URL</b><span>https://realline.netlify.app/?session=your-link</span></p>
+					<p><b>Width</b><span>600</span></p>
+					<p><b>Height</b><span>800</span></p>
+				</div>
+				<p class="end"><span>Cancel</span><span>OK</span></p>
+			</div>
+		</div>
 	</section>
-	</div>
 
-	<section class="phone" id="phone" aria-labelledby="phone-h">
-		<div class="wrap">
+	<section class="wrap" aria-labelledby="h-phone">
+		<div class="phones">
 			<div class="say">
-				<h2 id="phone-h">Your chat on your phone too</h2>
+				<h2 id="h-phone">Your chat on your phone too</h2>
 				<p>The Android and iPhone apps do the same job as the desktop one. Add your channels, read every chat in one list and change the look of your overlay.</p>
 				<p>Live from your phone? Run RealLine there and send the chat to OBS on your computer.</p>
 			</div>
-			<div class="device"><img src="img/phone.webp" width="780" height="1500" loading="lazy" alt="RealLine on a phone, showing live chat from Twitch, YouTube, Kick and TikTok in one list."></div>
+			<div class="two">
+				<img src="img/phone.webp" width="780" height="1688" loading="lazy" alt="RealLine on a phone, with five chats connected.">
+				<img src="img/phone-live.webp" width="780" height="1688" loading="lazy" alt="Live chat from Twitch, YouTube, Kick and TikTok in one list on a phone.">
+			</div>
 		</div>
 	</section>
 
-	<section class="wrap download" id="download" aria-labelledby="download-h">
-		<h2 id="download-h">Download RealLine</h2>
-		<div class="files" id="files">
-			<section class="os" data-os="windows">
-				<h3>Windows <small>10 and 11</small></h3>
-				<ul>
-					<li><a data-asset="setup" href="https://github.com/JereD1/RealLine/releases/latest">Installer</a></li>
-					<li><a data-asset="portable" href="https://github.com/JereD1/RealLine/releases/latest">Portable, no install</a></li>
-				</ul>
-				<p>If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.</p>
-			</section>
-			<section class="os" data-os="mac">
-				<h3>Mac <small>macOS 11 or newer</small></h3>
-				<ul>
-					<li><a data-asset="mac-arm" href="https://github.com/JereD1/RealLine/releases/latest">Apple Silicon, M1 and newer</a></li>
-					<li><a data-asset="mac-intel" href="https://github.com/JereD1/RealLine/releases/latest">Intel</a></li>
-				</ul>
-				<p>Open it once, then go to <b>System Settings</b>, <b>Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
-			</section>
-			<section class="os" data-os="android">
-				<h3>Android</h3>
-				<ul>
-					<li><a data-asset="android" data-soon href="https://github.com/JereD1/RealLine/releases/latest">App file (.apk)</a></li>
-				</ul>
-				<p>Open the file on your phone. If asked, allow installing apps from your browser.</p>
-			</section>
-			<section class="os" data-os="ios">
-				<h3>iPhone</h3>
-				<ul>
-					<li><a data-asset="ios" data-soon href="https://github.com/JereD1/RealLine/releases/latest">App file (.ipa)</a></li>
-				</ul>
-				<p>Not in the App Store. Install it from a computer with Sideloadly or AltStore.</p>
-			</section>
+	<section class="wrap" id="download" aria-labelledby="h-dl">
+		<div class="top">
+			<h2 id="h-dl">Download RealLine</h2>
+			<p class="fine" id="dl-version"></p>
 		</div>
-		<p class="after">Older versions and release notes are on the <a href="https://github.com/JereD1/RealLine/releases">releases page</a>.</p>
+		<ul class="files">
+			<li class="os" data-os="windows">
+				<div class="os-name"><h3>Windows</h3><p>10 and 11</p></div>
+				<div class="get">
+					<a class="btn" data-asset="setup" href="https://github.com/JereD1/RealLine/releases/latest"><svg width="18" height="18" aria-hidden="true"><use href="#s-get"/></svg><span>Installer</span></a>
+					<a class="btn" data-asset="portable" href="https://github.com/JereD1/RealLine/releases/latest"><svg width="18" height="18" aria-hidden="true"><use href="#s-get"/></svg><span>Portable, no install</span></a>
+				</div>
+				<p class="note">If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.</p>
+			</li>
+			<li class="os" data-os="mac">
+				<div class="os-name"><h3>Mac</h3><p>macOS 11 or newer</p></div>
+				<div class="get">
+					<a class="btn" data-asset="mac-arm" href="https://github.com/JereD1/RealLine/releases/latest"><svg width="18" height="18" aria-hidden="true"><use href="#s-get"/></svg><span>Apple Silicon</span></a>
+					<a class="btn" data-asset="mac-intel" href="https://github.com/JereD1/RealLine/releases/latest"><svg width="18" height="18" aria-hidden="true"><use href="#s-get"/></svg><span>Intel</span></a>
+				</div>
+				<p class="note">M1 and newer are Apple Silicon. Open it once, then go to <b>System Settings</b>, <b>Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
+			</li>
+			<li class="os" data-os="android">
+				<div class="os-name"><h3>Android</h3><p>App file (.apk)</p></div>
+				<div class="get">
+					<a class="btn" data-asset="android" data-soon href="https://github.com/JereD1/RealLine/releases/latest"><svg width="18" height="18" aria-hidden="true"><use href="#s-get"/></svg><span>Android app</span></a>
+				</div>
+				<p class="note">Open the file on your phone. If asked, allow installing apps from your browser.</p>
+			</li>
+			<li class="os" data-os="ios">
+				<div class="os-name"><h3>iPhone</h3><p>App file (.ipa)</p></div>
+				<div class="get">
+					<a class="btn" data-asset="ios" data-soon href="https://github.com/JereD1/RealLine/releases/latest"><svg width="18" height="18" aria-hidden="true"><use href="#s-get"/></svg><span>iPhone app</span></a>
+				</div>
+				<p class="note">Not in the App Store. Install it from a computer with Sideloadly or AltStore.</p>
+			</li>
+		</ul>
+		<p class="fine">Older versions and release notes are on the <a href="https://github.com/JereD1/RealLine/releases">releases page</a>.</p>
 	</section>
 
-	<section class="wrap questions" id="questions" aria-labelledby="questions-h">
-		<h2 id="questions-h">Questions</h2>
+	<section class="wrap ask" id="questions" aria-labelledby="h-q">
+		<h2 id="h-q">Questions</h2>
 		<div class="qa">
-			<details>
+			<details open>
 				<summary>Why does Windows or my Mac warn me about it?</summary>
 				<p>The app isn't signed with a paid developer certificate, so your computer doesn't recognize who made it. You can read <a href="https://github.com/JereD1/RealLine">all of its code on GitHub</a>. Only download RealLine from this page or from there.</p>
 			</details>
 			<details>
 				<summary>Do I need to log in to TikTok?</summary>
-				<p>You can try it without. TikTok only lets logged-out viewers watch about 15 minutes of LIVE a day, and the chat stops with it. To avoid that limit, click <b>Log in to TikTok</b> in the app. You log in on TikTok's own page, and RealLine never sees your password.</p>
+				<p>You can try it without. TikTok only lets logged-out viewers watch about 15 minutes of LIVE a day, and the chat stops with it. To avoid that limit, log in to TikTok in the app. You log in on TikTok's own page, and RealLine never sees your password.</p>
 			</details>
 			<details>
 				<summary>Does RealLine have to stay open while I stream?</summary>
@@ -156,22 +169,24 @@
 			</details>
 			<details>
 				<summary>How do I uninstall it?</summary>
-				<p>On Windows and Mac, open the <b>⋯</b> menu at the top right of the app and choose <b>Uninstall RealLine</b>. On a phone, remove it like any other app.</p>
+				<p>On Windows and Mac, open <b>Help</b> in the app and choose <b>Uninstall RealLine</b>. On a phone, remove it like any other app.</p>
 			</details>
 			<details>
 				<summary>I already use RealLine. Where's my overlay link?</summary>
-				<p>In the app. Click <b>Copy link</b> at the top, then paste it into a Browser source in OBS.</p>
+				<p>In the app. Click <b>Copy OBS link</b> at the top, then paste it into a Browser source in OBS.</p>
 			</details>
 		</div>
 	</section>
 </main>
 
-<footer class="wrap foot">
-	<p><img src="img/logo.webp" alt="" width="32" height="32" loading="lazy">RealLine, free and open source</p>
-	<ul>
-		<li><a href="https://github.com/JereD1/RealLine">Source code</a></li>
-		<li><a href="https://github.com/JereD1/RealLine/releases">Releases</a></li>
-		<li><a href="https://github.com/JereD1/RealLine/issues">Report a problem</a></li>
-	</ul>
+<footer class="foot">
+	<div class="wrap">
+		<p><img src="img/logo.webp" alt="" width="26" height="26" loading="lazy">RealLine, free and open source</p>
+		<nav aria-label="Footer">
+			<a href="https://github.com/JereD1/RealLine">Source code</a>
+			<a href="https://github.com/JereD1/RealLine/releases">Releases</a>
+			<a href="https://github.com/JereD1/RealLine/issues">Report a problem</a>
+		</nav>
+	</div>
 </footer>
 </div>

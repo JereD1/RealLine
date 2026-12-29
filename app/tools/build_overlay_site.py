@@ -7,8 +7,8 @@ Writes dist/overlay-site/ and dist/overlay-site.zip:
                added for people who open the address itself, without an overlay session code
   schema.js    overlay settings and defaults (app/ui/schema.js)
   logo.png     the RealLine logo
-  img/         pictures and videos for the website
-  fonts/       the website's font (Radio Canada Big, SIL Open Font License)
+  img/         pictures and the video for the website
+  fonts/       the website's font (Inter with Latin letters only, SIL Open Font License)
   icons/       platform icons
 
 Drag the folder onto https://app.netlify.com/drop (or upload it to any https host),

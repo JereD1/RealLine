@@ -110,7 +110,7 @@ Status for each source is also readable at `http://127.0.0.1:8789/status`.
 | `app/ui/` | Main window (Chats, Overlay). Design rules: `DESIGN.md` |
 | `app/ui/schema.js` | Every overlay setting and preset; drives the editor and the overlay |
 | `app/overlay/overlay.html` | The page OBS loads, from RealLine or from a web host |
-| `app/site/` | The website at realline.netlify.app: text, styles, downloads, the line map and the looks demo (see "The website" in `DESIGN.md`) |
+| `app/site/` | The website at realline.netlify.app: text, styles, downloads and the looks demo (see "The website" in `DESIGN.md`) |
 | `app/capture/` | Capture scripts copied from Social Stream (generated) |
 | `app/tools/sync_capture.py` | Re-copies capture scripts from an updated Social Stream checkout |
 | `app/tools/ui_dev.py` | Shows the app's screens in a browser, without building the app |

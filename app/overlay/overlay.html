@@ -401,6 +401,8 @@
 	}
 	applyConfig({});
 	connect();
+	// Whoever shows this preview can send messages from now on. Its own load event also waits for the font.
+	if (preview && window.parent !== window) window.parent.postMessage({ realline: "ready" }, "*");
 })();
 </script>
 <!-- site:script -->

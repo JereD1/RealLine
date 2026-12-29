@@ -414,7 +414,8 @@ dialog details > *:not(summary) { margin-bottom: 14px; }
 	.chat:hover .more, .chat:focus-visible .more, .chat[aria-expanded="true"] .more { display: block; }
 	.chat:hover .count, .chat:focus-visible .count, .chat[aria-expanded="true"] .count { display: none; }
 	/* The way back to the default shows on the setting you're at. */
-	.field.changed .reset { opacity: 0; }
+	/* In the gap next to the label, so that a changed setting's label keeps its full width. */
+	.field.changed .reset { position: absolute; right: -16px; top: 50%; margin: -12px 0 0; opacity: 0; }
 	.field.changed:hover .reset, .field.changed:focus-within .reset { opacity: 1; }
 }
 @media (hover: none) { .look .del { opacity: 1; } }

@@ -1,16 +1,28 @@
-<title>RealLine: all your live chats in one stream overlay</title>
+<title>RealLine: all your live chats in one place</title>
 <meta name="description" content="RealLine is a free app that reads live chat from TikTok, YouTube, Twitch, Kick and more, and shows it on your stream in OBS. For Windows, Mac, Android and iPhone.">
 <link rel="canonical" href="https://realline.netlify.app/">
 <link rel="icon" type="image/png" href="logo.png">
-<meta name="theme-color" content="#0b0b0d">
+<meta name="theme-color" content="#17171a">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RealLine">
 <meta property="og:url" content="https://realline.netlify.app/">
-<meta property="og:title" content="RealLine: all your live chats in one stream overlay">
+<meta property="og:title" content="RealLine: all your live chats in one place">
 <meta property="og:description" content="Reads live chat from TikTok, YouTube, Twitch, Kick and more, and shows it in OBS. Free and open source.">
 <meta property="og:image" content="https://realline.netlify.app/img/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Nine platforms as colored lines joining into RealLine, which shows their chat on a sample stream">
+<meta property="og:image:alt" content="The RealLine app: chats from Twitch, YouTube, TikTok and Kick, the overlay on a stream and all messages in one list">
 <meta name="twitter:card" content="summary_large_image">
-<noscript><style>html, body { height: auto !important; overflow: visible !important; background: #0b0b0d !important; } #wrap, #home .js-only, #home video { display: none !important; } #home { display: block !important; }</style></noscript>
+<script>
+// Show the website from the first moment, so the page never flashes white. The same test as at the
+// end of overlay.html: overlay links, the looks demo and OBS never get here.
+(function () {
+	var q = new URLSearchParams(location.search);
+	if ((q.get("session") || "").replace(/[^a-z0-9]/gi, "") || q.has("preview") || window.obsstudio) return;
+	document.documentElement.classList.add("home");
+	var font = document.createElement("link");
+	font.rel = "preload"; font.as = "font"; font.type = "font/woff2"; font.crossOrigin = "anonymous"; font.href = "fonts/inter.woff2";
+	document.head.appendChild(font);
+})();
+</script>
+<noscript><style>html, body { height: auto !important; overflow: visible !important; background: #0f0f11 !important; } #wrap, #home .js-only, #home .stage { display: none !important; } #home { display: block !important; }</style></noscript>
