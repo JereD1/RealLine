@@ -41,10 +41,11 @@ const ONLINE_OVERLAY: &str = "https://realline.netlify.app/";
 const FIRST_PORT: u16 = 8789;
 /// Windows: browser settings for every RealLine window, so chat pages and the online link
 /// keep full speed while hidden or minimized (Edge otherwise slows hidden pages' timers to
-/// once a minute after a few minutes). Must match "additionalBrowserArgs" in tauri.conf.json:
-/// windows sharing a data folder need the same settings.
+/// once a minute after a few minutes). Pages of the same site share one process, which for a
+/// YouTube channel with 8 streams saves about 400 MB. Must match "additionalBrowserArgs" in
+/// tauri.conf.json: windows sharing a data folder need the same settings.
 #[cfg(windows)]
-const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,IntensiveWakeUpThrottling,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,IntensiveWakeUpThrottling,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --process-per-site";
 
 // ---------- state ----------
 
@@ -515,6 +516,7 @@ fn open_page(app: &AppHandle, src: &Source, url: Url, script: &str) -> Result<()
     let window = window.additional_browser_args(BROWSER_ARGS);
     let window = window.build().map_err(|e| e.to_string())?;
     mute(&window);
+    rest_when_settled(app, label, rests_undrawn(&src.platform));
     Ok(())
 }
 
@@ -536,6 +538,56 @@ fn mute(window: &tauri::WebviewWindow) {
 
 #[cfg(all(desktop, not(windows)))]
 fn mute(_window: &tauri::WebviewWindow) {}
+
+/// Sites known to keep their chat going while Windows doesn't draw the page (tested one by
+/// one, together with the frames shim.js hands out meanwhile). Pages of other sites stay drawn:
+/// Kick would fall behind and miss messages, TikTok would no longer show who joined.
+#[cfg(desktop)]
+fn rests_undrawn(platform: &str) -> bool {
+    matches!(platform, "youtube" | "twitch")
+}
+
+/// A window out of sight only has to run its page. WebView2 can't tell by itself: it keeps
+/// drawing the page and holding on to memory as if it were on screen. `undrawn`: also stop
+/// drawing it. The page's scripts, connections and videos carry on either way.
+#[cfg(windows)]
+fn rest(window: &tauri::WebviewWindow, resting: bool, undrawn: bool) {
+    let _ = window.with_webview(move |webview| unsafe {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+        };
+        use windows_core::Interface;
+        let controller = webview.controller();
+        let _ = controller.SetIsVisible(!(resting && undrawn));
+        if let Ok(core) = controller.CoreWebView2().and_then(|core| core.cast::<ICoreWebView2_19>()) {
+            let _ = core.SetMemoryUsageTargetLevel(if resting {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+            } else {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+            });
+        }
+    });
+}
+
+#[cfg(all(desktop, not(windows)))]
+fn rest(_window: &tauri::WebviewWindow, _resting: bool, _undrawn: bool) {}
+
+/// Lets a page that just started loading load like any other, then rest if it's out of sight.
+#[cfg(windows)]
+fn rest_when_settled(app: &AppHandle, label: String, undrawn: bool) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+        if let Some(window) = app.get_webview_window(&label) {
+            if !window.is_visible().unwrap_or(true) {
+                rest(&window, true, undrawn);
+            }
+        }
+    });
+}
+
+#[cfg(all(desktop, not(windows)))]
+fn rest_when_settled(_app: &AppHandle, _label: String, _undrawn: bool) {}
 
 // ---------- commands ----------
 
@@ -668,6 +720,7 @@ fn open_relay_window(app: &AppHandle, port: u16) {
     #[cfg(windows)]
     let builder = builder.additional_browser_args(BROWSER_ARGS);
     let _ = builder.build();
+    rest_when_settled(app, "relay".into(), true);
 }
 
 #[tauri::command]
@@ -735,6 +788,7 @@ async fn set_source_visible(
     #[cfg(desktop)]
     match app.get_webview_window(&format!("src-{id}")) {
         Some(w) => {
+            rest(&w, !visible, rests_undrawn(&src.platform));
             if visible {
                 let _ = w.show();
                 let _ = w.unminimize();
@@ -1233,13 +1287,19 @@ fn settings_for_capture(shared: &Shared) -> Value {
     out
 }
 
-fn record_ready(app: &AppHandle, shared: &Shared, source: String, url: String, capturing: bool, error: Option<String>) {
+fn record_ready(app: &AppHandle, shared: &Shared, id: String, url: String, capturing: bool, error: Option<String>) {
     {
         let mut status = shared.status.lock().unwrap();
-        let st = status.entry(source).or_default();
+        let st = status.entry(id.clone()).or_default();
         st.capturing = Some(capturing);
         st.current_url = url;
         st.last_error = error.map(|e| e.chars().take(300).collect());
+    }
+    // A new page (the first one, a reload, or a channel's next stream).
+    #[cfg(desktop)]
+    if let (Some(window), Some(src)) = (app.get_webview_window(&format!("src-{id}")), shared.source(&id)) {
+        rest(&window, false, true);
+        rest_when_settled(app, window.label().to_string(), rests_undrawn(&src.platform));
     }
     emit_sources(app, shared);
 }
@@ -1702,11 +1762,26 @@ pub fn run() {
                     let _ = window.hide();
                     let app = window.app_handle();
                     if let Some(shared) = app.try_state::<Arc<Shared>>() {
+                        #[cfg(desktop)]
+                        if let (Some(w), Some(src)) = (app.get_webview_window(&label), shared.source(id)) {
+                            rest(&w, true, rests_undrawn(&src.platform));
+                        }
                         shared.set_visible(id, false);
                         emit_sources(app, &shared);
                     }
                 } else if label == "main" {
                     window.app_handle().exit(0);
+                }
+            }
+            // RealLine itself rests while it's minimized, which it mostly is during a stream.
+            #[cfg(windows)]
+            if let (WindowEvent::Resized(_), "main") = (event, window.label()) {
+                static MINIMIZED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+                let minimized = window.is_minimized().unwrap_or(false);
+                if MINIMIZED.swap(minimized, Ordering::Relaxed) != minimized {
+                    if let Some(main) = window.app_handle().get_webview_window("main") {
+                        rest(&main, minimized, true);
+                    }
                 }
             }
         })

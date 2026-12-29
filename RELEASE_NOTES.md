@@ -1,21 +1,15 @@
 ![Nine chat platforms joining into RealLine, and from there onto a stream](https://raw.githubusercontent.com/{{REPO}}/{{TAG}}/docs/release/banner.webp)
 
-## Read every live stream on your YouTube channel
+## Up to 64% less memory on Windows
 
-Going live twice at once, wide and vertical? Type your channel's name and RealLine finds every stream you have on. Tick the ones you want, and all their chats land in one overlay.
+With a lot of chats open, RealLine could take more than a gigabyte. Now the chat pages you aren't looking at rest, and their messages keep coming in. The more chats you have, the more you save.
 
-![Three YouTube streams ticked in RealLine, each with its own row and message count](https://raw.githubusercontent.com/{{REPO}}/{{TAG}}/docs/release/youtube.webp)
-
-### New
-
-- **Pick your streams.** Read up to 8 from one channel. Change your mind any time with **Choose streams**.
-- **It keeps up with you.** A new stream joins by itself, and a finished one closes.
-- **No more guessing.** You see the channel before you add it, so a misspelled name is caught right away.
+![Memory in MB, 0.1.10 and 0.1.11: a YouTube channel with 8 streams 1,106 and 399, seven very busy chats 1,650 and 1,095, two chats 550 and 465, minimized with no chats 159 and 113](https://raw.githubusercontent.com/{{REPO}}/{{TAG}}/docs/release/memory.webp)
 
 ### Fixed
 
-- A source no longer says "no messages yet" while chat is coming in.
-- The overlay editor shows messages in the right place when **Overall size** isn't 100%.
+- **Live chat in the app follows the newest message.** It could get stuck on old ones, most of all on phones.
+- **Reading back is easier.** Scroll up and the list waits for you.
 
 ## Download
 

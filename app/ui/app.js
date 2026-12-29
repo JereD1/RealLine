@@ -22,7 +22,7 @@
 			case "tiktok_account": return Promise.resolve({ loggedIn: !!mockState.tiktok });
 			case "tiktok_login": setTimeout(function () { mockState.tiktok = true; emitLocal("tiktok", { loggedIn: true }); }, 1500); return Promise.resolve();
 			case "tiktok_logout": mockState.tiktok = false; emitLocal("tiktok", { loggedIn: false }); return Promise.resolve();
-			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.10", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
+			case "app_info": return Promise.resolve(Object.assign({ port: 8789, version: "0.1.11", obsClients: 0, platform: (/platform=(android|ios)/.exec(location.search) || [0, "desktop"])[1] }, mockLinks()));
 			case "new_overlay_link": mockState.session = "new" + Date.now().toString(36); return Promise.resolve(mockLinks());
 			case "set_online_base":
 				if (args.url && !/^https:\/\//.test(args.url)) return Promise.reject("The address must start with https:// so OBS and browsers can load it.");
@@ -885,10 +885,34 @@
 		li.querySelectorAll("img").forEach(function (im) { im.addEventListener("error", function () { im.style.visibility = "hidden"; }); });
 		return li;
 	}
+	// The list follows the newest message until the person scrolls up, and again once they're back
+	// at the end. (Only its position can't tell: emotes that load late push the end away too.)
+	function follows(list) {
+		var atEnd = function () { return list.scrollTop + list.clientHeight >= list.scrollHeight - 30; };
+		if (list.following === undefined) {
+			var touched = 0;
+			var toEnd = function () { if (list.following) list.scrollTop = list.scrollHeight; };
+			list.following = true;
+			["wheel", "touchmove", "pointerdown", "keydown"].forEach(function (type) {
+				list.addEventListener(type, function () { touched = Date.now(); }, { passive: true });
+			});
+			list.addEventListener("scroll", function () {
+				if (atEnd()) list.following = true;
+				else if (Date.now() - touched < 1000) list.following = false;
+			});
+			list.addEventListener("load", toEnd, true);
+			// Coming into view (Live chat is a tab of its own on phones), turning the phone.
+			if (window.ResizeObserver) new ResizeObserver(toEnd).observe(list);
+		}
+		// Back at the end a moment ago: the scroll event may not have come yet.
+		if (list.clientHeight && atEnd()) list.following = true;
+		return list.following;
+	}
 	function pushTo(list, emptyEl, item, max) {
-		var stick = list.scrollTop + list.clientHeight >= list.scrollHeight - 30;
+		var stick = follows(list);
 		list.appendChild(item);
-		while (list.children.length > max) list.removeChild(list.firstChild);
+		// Someone reading back keeps older messages for longer, so they don't vanish mid-read.
+		while (list.children.length > (stick ? max : max * 2)) list.removeChild(list.firstChild);
 		emptyEl.hidden = true;
 		if (stick) list.scrollTop = list.scrollHeight;
 	}
@@ -909,7 +933,7 @@
 		if (d.event && !d.chatname && !d.hasDonation) return;
 		// Show everything else the chat page sent: text, emote-only messages, donations and events.
 		if (!textOf(d.chatmessage).trim() && !hasPictures(d.chatmessage) && !d.hasDonation && !d.contentimg && !d.event) return;
-		pushTo($("feed"), $("feed-empty"), msgItem(d), 300);
+		pushTo($("feed"), $("feed-empty"), msgItem(d), 150);
 	}
 	var countTimer = 0;
 	listen("chat", function (e) {

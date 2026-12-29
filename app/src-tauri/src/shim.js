@@ -42,6 +42,44 @@
 (function () {
 	if (window.__reallineVisible) return;
 	window.__reallineVisible = true;
+	// Windows doesn't draw pages that are out of sight, so they get no animation frames, and a
+	// site that adds messages on the next frame would wait forever. Meanwhile a timer stands in.
+	try {
+		if (window.chrome && window.chrome.webview) {
+			var isHidden = Object.getOwnPropertyDescriptor(Document.prototype, "hidden").get;
+			var frame = window.requestAnimationFrame, cancelFrame = window.cancelAnimationFrame;
+			var waiting = {}, last = 0;
+			var start = function (id) {
+				var w = waiting[id];
+				var run = function () { delete waiting[id]; w.run.call(window, performance.now()); };
+				if (isHidden.call(document)) w.timer = setTimeout(run, 100);
+				else w.frame = frame.call(window, run);
+			};
+			window.requestAnimationFrame = function (run) {
+				if (typeof run !== "function") return frame.call(window, run);
+				waiting[++last] = { run: run };
+				start(last);
+				return last;
+			};
+			window.cancelAnimationFrame = function (id) {
+				var w = waiting[id];
+				if (!w) return;
+				delete waiting[id];
+				clearTimeout(w.timer);
+				if (w.frame) cancelFrame.call(window, w.frame);
+			};
+			// Going out of sight or back: hand everything that is waiting over to the other one.
+			document.addEventListener("visibilitychange", function () {
+				Object.keys(waiting).forEach(function (id) {
+					var w = waiting[id];
+					clearTimeout(w.timer);
+					if (w.frame) cancelFrame.call(window, w.frame);
+					w.timer = w.frame = 0;
+					start(id);
+				});
+			}, true);
+		}
+	} catch (e) {}
 	try {
 		Object.defineProperty(Document.prototype, "visibilityState", { configurable: true, get: function () { return "visible"; } });
 		Object.defineProperty(Document.prototype, "hidden", { configurable: true, get: function () { return false; } });
