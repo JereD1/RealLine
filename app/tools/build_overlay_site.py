@@ -12,7 +12,7 @@ Writes dist/overlay-site/ and dist/overlay-site.zip:
   icons/       platform icons
 
 Drag the folder onto https://app.netlify.com/drop (or upload it to any https host),
-then paste the site's address into RealLine: OBS help (?) > Overlay web address.
+then paste the site's address into RealLine: Set up OBS > Host the overlay page yourself.
 """
 import shutil
 from pathlib import Path

@@ -73,7 +73,7 @@ class ChatService : Service() {
     val tap = open?.let {
       PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
-    val text = if (count == 1) "Reading chat from 1 source. Tap to open." else "Reading chat from $count sources. Tap to open."
+    val text = if (count == 1) "Reading 1 chat. Tap to open." else "Reading $count chats. Tap to open."
     @Suppress("DEPRECATION")
     val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
     b.setContentTitle("RealLine is reading chat")

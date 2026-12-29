@@ -5,314 +5,269 @@
 <title>RealLine</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;700&family=Lexend:wght@600&family=Nunito:wght@700&family=Poppins:wght@500;700&family=Press+Start+2P&family=Rubik:wght@500;700&family=VT323&display=swap">
 </head>
-<body>
+<body data-page="chats">
 <!-- Line icons (24×24, stroke = currentColor) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 	<defs>
-		<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></symbol>
-		<symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
-		<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.8-9-7.8z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol>
-		<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+		<symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12z"/></symbol>
+		<symbol id="i-lines" viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M4 16h9"/></symbol>
+		<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+		<symbol id="i-screen" viewBox="0 0 24 24"><path d="M4 5h16v11H4zM9 20h6"/></symbol>
+		<symbol id="i-help" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.4a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 2-2.5 3.6M12 17v.01"/></symbol>
+		<symbol id="i-search" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></symbol>
 		<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-		<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
-		<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-		<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
-		<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.5 2 12 2 12s3.5 7 10 7c1.9 0 3.5-.6 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
-		<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
-		<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
-		<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
-		<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
-		<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
-		<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-		<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></symbol>
-		<symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/></symbol>
-		<symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></symbol>
-		<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
-		<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/></symbol>
-		<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
-		<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></symbol>
-		<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></symbol>
-		<symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+		<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+		<symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M9 12h6M9 16h4"/></symbol>
+		<symbol id="i-more" viewBox="0 0 24 24"><path d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></symbol>
+		<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+		<symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 3 10.5l7 3 3 7zM21 3 10 13.5"/></symbol>
+		<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+		<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+		<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+		<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+		<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 20h18.4zM12 10v4.5M12 17.2v.01"/></symbol>
+		<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+		<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-4"/></symbol>
+		<symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H9a5 5 0 0 0 0 10h4"/></symbol>
+		<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5"/></symbol>
+		<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1l2.6 2.6M20.5 3.5v5h-5"/></symbol>
+		<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+		<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></symbol>
+		<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16M10 5.7a8.7 8.7 0 0 1 2-.2c6 0 9.500 6.500 9.500 6.500a16 16 0 0 1-2.900 3.600M6.400 7.200A15.600 15.600 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4.200-1M9.900 9.900a3 3 0 0 0 4.200 4.200"/></symbol>
+		<symbol id="i-streams" viewBox="0 0 24 24"><path d="M3 6h12v9H3zM18.500 9H21v9.500H9V18"/></symbol>
+		<symbol id="i-person" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c.8-3.500 3.800-5.500 7.500-5.500s6.700 2 7.500 5.500"/></symbol>
+		<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h13l-2.500 4L18 12H5"/></symbol>
+		<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 20h14"/></symbol>
+		<symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
+		<symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 9h16v4H4zM6 13v7h12v-7M12 9v11M12 9S10.500 4 8 5s0 4 4 4zM12 9s1.500-5 4-4 0 4-4 4z"/></symbol>
 	</defs>
 </svg>
 
 <header id="topbar">
-	<div class="brand"><img src="logo.png" alt=""><span>RealLine</span></div>
-	<nav class="tabs" aria-label="Main">
-		<button class="tab" data-page="sources" aria-current="page">Sources<span class="count" id="source-count" hidden></span></button>
-		<button class="tab" data-page="editor"><span class="wide-only">Chat Overlay Editor</span><span class="phone-only">Overlay</span></button>
-		<button class="tab phone-only" data-page="chat">Live chat</button>
-	</nav>
-	<div class="spacer"></div>
+	<div class="brand"><img src="logo.png" alt="" width="32" height="32"><span>RealLine</span></div>
+	<!-- One box for every platform: a channel name, or a link -->
+	<form id="add" role="search">
+		<div class="add-box">
+			<svg class="i" id="add-glass"><use href="#i-search"/></svg><img id="add-picked" alt="" hidden>
+			<input id="add-input" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Add a chat" aria-describedby="add-said" aria-expanded="false" aria-controls="add-panel">
+			<button type="button" class="icon-btn" id="add-close" aria-label="Close" hidden><svg class="i"><use href="#i-x"/></svg></button>
+		</div>
+		<div id="add-panel" role="group" aria-label="Chats to add" hidden></div>
+		<p id="add-said" class="vh" aria-live="polite"></p>
+	</form>
 	<div class="obs">
-		<span class="obs-state" title="Shows whether OBS has your overlay open"><span class="dot" id="obs-dot"></span><span id="obs-status" role="status">OBS not connected</span></span>
-		<code class="url" id="overlay-url" title="Overlay link for an OBS Browser source">http://127.0.0.1:8789/overlay</code>
-		<button class="btn sm" id="obs-copy"><svg class="i"><use href="#i-copy"/></svg><span class="label">Copy link</span></button>
-		<button class="btn ghost icon sm" id="obs-how" aria-label="How to add RealLine to OBS" title="How to add to OBS"><svg class="i"><use href="#i-help"/></svg></button>
+		<p class="obs-state" title="Shows whether OBS has your overlay open"><span class="dot" id="obs-dot"></span><span id="obs-status" role="status">OBS not connected</span></p>
+		<button type="button" class="btn main copy-link" id="obs-copy"><span class="label">Copy OBS link</span></button>
 	</div>
-	<button class="btn ghost icon sm" id="app-more" aria-label="More options" aria-haspopup="menu" aria-expanded="false" title="More options"><svg class="i"><use href="#i-more"/></svg></button>
 </header>
 
-<main>
-	<!-- Sources -->
-	<section id="page-sources" class="page active" aria-labelledby="sources-title">
-		<h1 id="sources-title" class="vh">Sources</h1>
-		<div class="sources-main">
-			<p class="banner" id="update-note" hidden><span id="update-text"></span> <button class="btn sm" id="update-get" type="button">Download</button><button class="btn ghost icon sm" id="update-later" type="button" aria-label="Hide this until the next version" title="Not now"><svg class="i"><use href="#i-x"/></svg></button></p>
-			<p class="banner android-only" id="android-note" hidden><span>Allow background use so RealLine keeps reading chat when your screen is locked.</span> <button class="btn sm" id="allow-background" type="button">Allow background use</button></p>
-			<p class="banner ios-only" id="ios-note"><span>Keep RealLine open on screen while you stream: iPhone pauses it soon after you switch apps or lock the phone, and chat stops until you come back.</span></p>
-			<section aria-labelledby="add-h">
-				<h2 id="add-h">Add a source</h2>
-				<p class="sub">Pick where you stream. RealLine opens its chat page out of sight and reads new messages from it.</p>
-				<div id="platforms" class="platforms"></div>
-			</section>
-			<section aria-labelledby="list-h">
-				<div class="row between list-head">
-					<h2 id="list-h">Your sources</h2>
-				</div>
-				<div class="banner tiktok-account" id="tiktok-account" hidden>
-					<span id="tiktok-text" class="grow"></span>
-					<button class="btn sm" id="tiktok-login" type="button">Log in to TikTok</button>
-					<button class="btn ghost sm" id="tiktok-logout" type="button">Log out</button>
-				</div>
-				<ul id="source-list" class="source-list" aria-labelledby="list-h" hidden></ul>
-				<p id="no-sources" class="empty">No sources yet. Pick a platform above to start reading chat.</p>
-			</section>
+<div id="shell">
+	<!-- The left list: pages, chats, help -->
+	<aside id="rail" aria-label="Your chats and menu">
+		<nav class="nav pages" aria-label="Main">
+			<button type="button" data-go="chats" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chats</button>
+			<button type="button" data-go="overlay"><svg class="i"><use href="#i-layers"/></svg>Overlay</button>
+		</nav>
+		<section class="chats" aria-labelledby="chats-h">
+			<div class="chats-head"><h2 id="chats-h">Your chats</h2><span id="chats-col" hidden>Messages</span></div>
+			<ul id="chat-list"></ul>
+			<p class="empty" id="no-chats">No chats yet. Type your channel name in the box at the top.</p>
+		</section>
+		<nav class="nav foot" aria-label="Setup and help">
+			<button type="button" id="open-obs"><svg class="i"><use href="#i-screen"/></svg>Set up OBS</button>
+			<button type="button" id="open-help"><svg class="i"><use href="#i-help"/></svg>Help</button>
+		</nav>
+		<div class="copy-bar"><button type="button" class="btn main copy-link"><span class="label">Copy OBS link</span></button></div>
+	</aside>
+
+	<!-- The middle: the overlay as it is on stream, and what goes with it on each page -->
+	<main id="middle">
+		<header class="page-head overlay-only" id="overlay-head">
+			<div class="grow"><h1 id="overlay-h">Overlay</h1><p class="phone-hide">Changes show in OBS right away</p></div>
+			<button type="button" class="btn" data-test title="Shows a sample message on your overlay in OBS">Test in OBS</button>
+			<button type="button" class="icon-btn phone-only" id="phone-more" aria-label="More options" aria-haspopup="menu"><svg class="i"><use href="#i-more"/></svg></button>
+		</header>
+
+		<div id="stage" class="stage"><div id="frame"><iframe id="preview" name="realline-preview" title="Your overlay" tabindex="-1"></iframe></div></div>
+
+		<div class="toolbar overlay-only">
+			<label><span>Background</span><select id="bg-choice">
+				<option value="game">Game scene</option>
+				<option value="checker">Checkerboard</option>
+				<option value="dark">Dark</option>
+				<option value="light">Light</option>
+				<option value="green">Green screen</option>
+			</select></label>
+			<label title="Match the width of your Browser source in OBS"><span>Width</span><select id="size-choice">
+				<option value="400">400 px</option>
+				<option value="600" selected>600 px</option>
+				<option value="900">900 px</option>
+				<option value="0">Fit</option>
+			</select></label>
+			<span class="demo">
+				<span id="demo-l">Demo chat</span><button type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="demo-l" id="demo-auto"><span></span></button>
+				<button type="button" class="icon-btn" id="demo-more" aria-label="Demo options" aria-haspopup="menu" title="Demo options"><svg class="i"><use href="#i-more"/></svg></button>
+			</span>
 		</div>
-		<aside class="feed" aria-labelledby="feed-title">
-			<div class="feed-head">
-				<h2 id="feed-title">Live chat</h2>
-				<div class="row gap-8">
-					<button class="btn secondary sm" id="feed-test" title="Shows a sample message on your overlay in OBS"><svg class="i"><use href="#i-send"/></svg>Test message</button>
-					<button class="btn ghost sm" id="feed-clear" title="Removes the messages currently on your overlay">Clear overlay</button>
-				</div>
-			</div>
-			<ul class="msg-list" id="feed"></ul>
-			<p class="empty pad" id="feed-empty">Messages from your sources show up here.</p>
-		</aside>
+
+		<header class="page-head chats-only" id="chats-head">
+			<div class="grow"><h1 id="chats-page-h">Your overlay</h1><p id="look-line"></p></div>
+			<button type="button" class="btn" data-test title="Shows a sample message on your overlay in OBS">Test message</button>
+			<button type="button" class="btn" id="edit-look"><svg class="i"><use href="#i-edit"/></svg>Edit look</button>
+		</header>
+
+		<div id="notices" class="chats-only">
+			<div class="notice later" id="update-note" hidden><span class="grow" id="update-text"></span><button type="button" class="btn" id="update-get">Download</button><button type="button" class="icon-btn" id="update-later" aria-label="Hide this until the next version" title="Not now"><svg class="i"><use href="#i-x"/></svg></button></div>
+			<div class="notice" id="start-note" hidden><span class="grow"><b>Add your first chat</b>Type your channel name. RealLine looks for it on YouTube, Twitch, Kick, TikTok and Instagram.</span><button type="button" class="btn main" id="start-add">Add a chat</button></div>
+			<div class="notice" id="background-note" hidden><span class="grow">Allow background use, so RealLine keeps reading chat when your screen is locked.</span><button type="button" class="btn" id="allow-background">Allow</button></div>
+			<div class="notice" id="ios-note" hidden><span class="grow">Keep RealLine open on screen while you stream. iPhone pauses it soon after you switch apps or lock the phone, and chat stops until you come back.</span></div>
+			<ul id="attention" aria-label="Needs a look" hidden></ul>
+			<div class="notice later" id="obs-note" hidden><span class="grow"><b>Put it on your stream</b>Add RealLine to OBS once. After that it's always there.</span><button type="button" class="btn" id="obs-note-open">Set up OBS</button><button type="button" class="icon-btn" id="obs-note-later" aria-label="Hide this" title="Not now"><svg class="i"><use href="#i-x"/></svg></button></div>
+		</div>
+
+		<section class="looks" aria-labelledby="looks-h">
+			<div class="looks-head"><h2 id="looks-h">Looks</h2><button type="button" class="link chats-only" id="see-all">See all</button></div>
+			<div id="look-grid"></div>
+		</section>
+	</main>
+
+	<!-- Right side on Chats; a tab of its own on phones -->
+	<section id="live" class="panel" aria-labelledby="live-h">
+		<header class="panel-head"><h2 id="live-h">Live chat</h2><button type="button" class="btn quiet" id="feed-clear" title="Removes the messages that are on your overlay now">Clear overlay</button></header>
+		<ul id="feed" tabindex="0" aria-labelledby="live-h"></ul>
+		<p class="empty" id="feed-empty">Messages from your chats show up here.</p>
+		<form id="test-form">
+			<input id="test-text" type="text" autocomplete="off" maxlength="300" placeholder="Write a test message" aria-label="Test message" enterkeyhint="send">
+			<span class="note">Shows on your overlay only</span>
+			<button type="submit" class="btn" aria-label="Send test message"><svg class="i"><use href="#i-send"/></svg><span class="label">Send</span></button>
+		</form>
 	</section>
 
-	<!-- Overlay editor -->
-	<section id="page-editor" class="page" aria-labelledby="editor-title">
-		<h1 id="editor-title" class="vh">Chat Overlay Editor</h1>
-		<div class="editor">
-			<div class="controls">
-				<div class="controls-head">
-					<div class="seg wide" role="radiogroup" aria-label="Settings shown" id="mode-seg">
-						<button role="radio" aria-checked="true" data-mode="simple">Simple</button>
-						<button role="radio" aria-checked="false" data-mode="all" tabindex="-1">All settings</button>
-					</div>
-					<button class="btn ghost icon sm" id="undo" aria-label="Undo" title="Undo"><svg class="i"><use href="#i-undo"/></svg></button>
-					<button class="btn ghost icon sm" id="redo" aria-label="Redo" title="Redo"><svg class="i"><use href="#i-redo"/></svg></button>
-					<button class="btn ghost icon sm" id="overlay-more" aria-label="More options" aria-haspopup="menu" title="More options"><svg class="i"><use href="#i-more"/></svg></button>
-				</div>
-
-				<section class="looks" aria-labelledby="looks-title">
-					<div class="row between">
-						<h2 id="looks-title">Looks</h2>
-						<button class="btn ghost sm" id="save-look"><svg class="i"><use href="#i-save"/></svg>Save current</button>
-					</div>
-					<div class="look-grid" id="look-grid"></div>
-				</section>
-
-				<div class="field-search" id="field-search-wrap" hidden>
-					<svg class="i"><use href="#i-search"/></svg>
-					<input id="field-search" type="search" placeholder="Find a setting" aria-label="Find a setting">
-				</div>
-				<div id="fields"></div>
-				<p class="empty pad" id="fields-none" hidden>No setting matches that.</p>
+	<!-- Right side on Overlay: every setting -->
+	<section id="settings" class="panel overlay-only" aria-labelledby="settings-h">
+		<header class="panel-head" id="settings-head">
+			<button type="button" class="icon-btn phone-only" id="all-back" aria-label="Back to Overlay"><svg class="i"><use href="#i-back"/></svg></button>
+			<h2 id="settings-h" class="wide-vh">All settings</h2>
+			<div class="seg" role="radiogroup" aria-label="Settings shown" id="mode-seg">
+				<button type="button" role="radio" aria-checked="true" data-v="all">All settings</button>
+				<button type="button" role="radio" aria-checked="false" data-v="simple" tabindex="-1">Simple</button>
 			</div>
-
-			<div class="stage-wrap">
-				<div class="stage-toolbar">
-					<label class="inline-field">Background
-						<select id="bg-choice">
-							<option value="checker">Checkerboard</option>
-							<option value="game">Game scene</option>
-							<option value="dark">Dark</option>
-							<option value="light">Light</option>
-							<option value="green">Green screen</option>
-						</select>
-					</label>
-					<label class="inline-field" title="Match the width of your Browser source in OBS">Width
-						<select id="size-choice">
-							<option value="400">400 px</option>
-							<option value="600" selected>600 px</option>
-							<option value="900">900 px</option>
-							<option value="0">Fit</option>
-						</select>
-					</label>
-					<span class="spacer"></span>
-					<div class="switch-row compact">
-						<span id="demo-auto-label">Demo chat</span>
-						<button class="switch" role="switch" aria-checked="true" aria-labelledby="demo-auto-label" id="demo-auto"><span></span></button>
-					</div>
-					<button class="btn ghost icon sm" id="demo-more" aria-label="Demo options" aria-haspopup="menu" title="Demo options"><svg class="i"><use href="#i-more"/></svg></button>
-				</div>
-				<div id="stage" class="stage bg-checker">
-					<div id="frame-box" class="frame-box">
-						<iframe id="preview" title="Overlay preview"></iframe>
-					</div>
-				</div>
-				<div class="stage-note">
-					<p>Changes save automatically and update OBS live. Demo chat only shows here.</p>
-					<button class="btn secondary sm" id="demo-obs" title="Shows a sample message on your overlay in OBS"><svg class="i"><use href="#i-send"/></svg>Test in OBS</button>
-				</div>
-			</div>
+			<button type="button" class="icon-btn" id="undo" aria-label="Undo" disabled><svg class="i"><use href="#i-undo"/></svg></button>
+			<button type="button" class="icon-btn" id="redo" aria-label="Redo" disabled><svg class="i"><use href="#i-redo"/></svg></button>
+			<button type="button" class="icon-btn" id="overlay-more" aria-label="More options" aria-haspopup="menu" title="More options"><svg class="i"><use href="#i-more"/></svg></button>
+		</header>
+		<div class="find">
+			<svg class="i"><use href="#i-search"/></svg><input id="find" type="search" autocomplete="off" spellcheck="false" placeholder="Find a setting" aria-label="Find a setting">
+		</div>
+		<div id="fields">
+			<section id="basics" aria-labelledby="basics-h"><h3 id="basics-h">The basics</h3><p class="note">The settings most people change.</p><div class="fields"></div></section>
+			<button type="button" class="phone-only all-link" id="all-open">All settings<svg class="i"><use href="#i-right"/></svg></button>
+			<div id="groups"></div>
+			<p class="empty" id="find-none" hidden>No setting matches that.</p>
 		</div>
 	</section>
-</main>
+</div>
 
-<!-- Add source -->
-<dialog id="add-dialog" aria-labelledby="add-title">
-	<form id="add-form" novalidate>
-		<div class="dialog-head">
-			<img id="add-icon" alt="" class="platform-icon">
-			<h2 id="add-title">Add source</h2>
-			<button type="button" class="btn ghost icon sm" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
-		</div>
-		<label for="add-input" id="add-label">Channel</label>
-		<input id="add-input" autocomplete="off" spellcheck="false" aria-describedby="add-hint add-error">
-		<p class="hint" id="add-hint"></p>
-		<p class="error" id="add-error" role="alert"></p>
-		<p class="opens" id="add-opens" hidden></p>
-		<div class="channel" id="add-channel" aria-live="polite" hidden></div>
-		<div class="banner" id="add-tiktok" hidden>
-			<span class="grow">Without a login, TikTok stops chat after about 15 minutes a day.</span>
-			<button type="button" class="btn secondary sm" id="add-tiktok-login">Log in to TikTok</button>
-		</div>
-		<label for="add-name">Name in RealLine <span class="optional">(optional)</span></label>
-		<input id="add-name" autocomplete="off">
-		<div class="dialog-actions">
-			<button type="button" class="btn ghost" data-close>Cancel</button>
-			<button type="submit" class="btn" id="add-ok">Add source</button>
-		</div>
-	</form>
-</dialog>
+<nav id="tabbar" aria-label="Main">
+	<button type="button" data-go="chats" aria-current="page"><svg class="i"><use href="#i-chat"/></svg>Chats</button>
+	<button type="button" data-go="live"><svg class="i"><use href="#i-lines"/></svg>Live chat</button>
+	<button type="button" data-go="overlay"><svg class="i"><use href="#i-layers"/></svg>Overlay</button>
+</nav>
 
 <!-- Which of a YouTube channel's streams to read -->
-<dialog id="streams-dialog" aria-labelledby="streams-title">
+<dialog id="streams-dialog" aria-labelledby="streams-h">
 	<form id="streams-form" novalidate>
-		<div class="dialog-head">
-			<h2 id="streams-title">Choose streams</h2>
-			<button type="button" class="btn ghost icon sm" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
-		</div>
-		<div class="channel" id="streams-channel"></div>
-		<div class="dialog-actions">
-			<button type="button" class="btn ghost" data-close>Cancel</button>
-			<button type="submit" class="btn" id="streams-ok">Save</button>
-		</div>
+		<header><h2 id="streams-h">Choose streams</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+		<div id="streams-box"></div>
+		<footer><button type="button" class="btn quiet" data-close>Cancel</button><button type="submit" class="btn main" id="streams-ok">Save</button></footer>
 	</form>
 </dialog>
 
 <!-- How to add to OBS -->
-<dialog id="obs-dialog" aria-labelledby="obs-title">
-	<div class="dialog-head">
-		<h2 id="obs-title">Add RealLine to OBS</h2>
-		<button class="btn ghost icon sm" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
-	</div>
-	<ol class="how">
+<dialog id="obs-dialog" aria-labelledby="obs-h">
+	<header><h2 id="obs-h">Set up OBS</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+	<ol class="steps">
 		<li>
 			<p id="obs-step1">Copy your overlay link.</p>
-			<div class="link-row"><code id="obs-link">http://127.0.0.1:8789/overlay</code><button class="btn sm" id="obs-dialog-copy"><svg class="i"><use href="#i-copy"/></svg><span class="label">Copy link</span></button></div>
-			<p class="sub small" id="obs-private">Keep the link private: anyone who has it can show your chat. <button type="button" class="link-btn" id="obs-new-link">Make a new link</button></p>
+			<div class="link-row"><code id="obs-link">http://127.0.0.1:8789/overlay</code><button type="button" class="btn main" id="obs-dialog-copy"><span class="label">Copy link</span></button></div>
+			<p class="note" id="obs-private">Keep the link private: anyone who has it can show your chat. <button type="button" class="link" id="obs-new-link">Make a new link</button></p>
 		</li>
 		<li><p>In OBS, find the <strong>Sources</strong> box, click <strong>+</strong> and choose <strong>Browser</strong>.</p></li>
 		<li><p>Name it <strong>RealLine chat</strong> and click <strong>OK</strong>.</p></li>
 		<li><p>Paste the link into <strong>URL</strong>. Set <strong>Width</strong> to 600 and <strong>Height</strong> to 800, then click <strong>OK</strong>.</p></li>
 		<li><p id="obs-step5">Keep RealLine open while you stream. You can minimize it.</p></li>
 	</ol>
-	<details class="local-link" id="online-setup">
+	<p class="obs-now" role="status"><span class="dot" id="obs-dialog-dot"></span><span id="obs-dialog-text">Waiting for OBS…</span></p>
+	<details id="local-link">
+		<summary>No internet, or OBS on this computer only?</summary>
+		<p class="note">Use this link instead. It works only on this computer, without going online.</p>
+		<div class="link-row"><code id="obs-local-link">http://127.0.0.1:8789/overlay</code><button type="button" class="btn" id="obs-local-copy"><span class="label">Copy</span></button></div>
+	</details>
+	<details id="online-setup">
 		<summary>Host the overlay page yourself</summary>
 		<form id="online-form" novalidate>
 			<label for="online-base">Overlay web address</label>
-			<div class="link-row">
-				<input id="online-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://realline.netlify.app" aria-describedby="online-hint online-error">
-				<button class="btn sm" type="submit" id="online-save">Save</button>
-			</div>
-			<p class="sub small" id="online-hint">Your link uses RealLine's page at realline.netlify.app. To use your own copy of the overlay page instead, paste its address here. Leave it empty to go back to RealLine's page.</p>
+			<div class="link-row"><input id="online-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://realline.netlify.app" aria-describedby="online-hint online-error"><button class="btn" type="submit" id="online-save"><span class="label">Save</span></button></div>
+			<p class="note" id="online-hint">Your link uses RealLine's page at realline.netlify.app. To use your own copy of the overlay page instead, paste its address here. Leave it empty to go back to RealLine's page.</p>
 			<p class="error" id="online-error" role="alert"></p>
 		</form>
 	</details>
-	<details class="local-link" id="local-link">
-		<summary>No internet, or OBS on this computer only?</summary>
-		<p class="sub small">Use this link instead. It works only on this computer, without going online.</p>
-		<div class="link-row"><code id="obs-local-link">http://127.0.0.1:8789/overlay</code><button class="btn sm" id="obs-local-copy"><svg class="i"><use href="#i-copy"/></svg><span class="label">Copy</span></button></div>
-	</details>
-	<div class="banner" id="obs-dialog-status" role="status">
-		<span class="dot"></span><span id="obs-dialog-text">Waiting for OBS…</span>
-	</div>
-	<div class="dialog-actions">
-		<button class="btn" data-close>Done</button>
-	</div>
+	<footer><button type="button" class="btn" data-close>Done</button></footer>
 </dialog>
 
-<!-- About -->
-<dialog id="about-dialog" aria-labelledby="about-title">
-	<div class="dialog-head">
-		<img src="logo.png" alt="" class="about-logo">
-		<div class="about-name"><h2 id="about-title">RealLine</h2><p class="sub" id="about-version"></p></div>
-		<button type="button" class="btn ghost icon sm" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+<!-- Help, about and uninstalling -->
+<dialog id="help-dialog" aria-labelledby="help-h">
+	<header><h2 id="help-h">Help</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+	<details><summary>A chat asks me to log in</summary><p class="note">That's the chat site, not RealLine. Click the chat in your list, choose <strong>Open chat page</strong> and log in there. For TikTok, choose <strong>Log in to TikTok</strong>; without it, TikTok allows about 15 minutes of LIVE a day.</p></details>
+	<details><summary>Chat shows in RealLine but not in OBS</summary><p class="note">Look at the top of RealLine. If it says <strong>OBS not connected</strong>, copy the OBS link again and paste it into your Browser source. If OBS is connected, open <strong>Overlay</strong> and check <strong>Filters</strong>.</p></details>
+	<details><summary>A chat stays empty</summary><p class="note">Check that the stream is live. Then click the chat in your list and choose <strong>Reload</strong>, or <strong>Open chat page</strong> to see what the site shows.</p></details>
+	<div class="rows">
+		<button type="button" id="help-obs"><svg class="i"><use href="#i-screen"/></svg>Set up OBS</button>
+		<button type="button" data-link="https://github.com/JereD1/RealLine/issues"><svg class="i"><use href="#i-flag"/></svg>Report a problem</button>
+		<button type="button" data-link="https://github.com/JereD1/RealLine/releases/latest"><svg class="i"><use href="#i-download"/></svg>Newest version</button>
+		<button type="button" data-link="https://github.com/JereD1/RealLine"><svg class="i"><use href="#i-code"/></svg>Source code</button>
+		<button type="button" class="danger" id="open-uninstall" hidden><svg class="i"><use href="#i-trash"/></svg>Uninstall RealLine</button>
 	</div>
-	<p class="about-text">Free live chat reader and overlay for TikTok, YouTube, Twitch, Kick and more.</p>
-	<div class="about-links">
-		<button type="button" class="btn secondary sm" data-link="https://github.com/JereD1/RealLine/releases/latest"><svg class="i"><use href="#i-download"/></svg>Download page</button>
-		<button type="button" class="btn secondary sm" data-link="https://github.com/JereD1/RealLine/issues"><svg class="i"><use href="#i-help"/></svg>Report a problem</button>
-		<button type="button" class="btn secondary sm" data-link="https://github.com/JereD1/RealLine">Source code</button>
-	</div>
-	<p class="sub small">RealLine is free and open source under the GPL-3.0 license. Reading chat is built on <button type="button" class="link-btn" data-link="https://socialstream.ninja">Social Stream Ninja</button> by Steve Seguin. Overlay links connect through VDO.Ninja.</p>
-	<p class="sub small" id="about-updates" hidden>RealLine checks GitHub once a day for a new version.</p>
-	<div class="dialog-actions">
-		<button type="button" class="btn" data-close>Done</button>
-	</div>
+	<p class="note"><strong id="about-version">RealLine</strong> is free and open source under the GPL-3.0 license. Reading chat is built on <button type="button" class="link" data-link="https://socialstream.ninja">Social Stream Ninja</button> by Steve Seguin. Overlay links connect through VDO.Ninja. <span id="about-updates" hidden>RealLine checks GitHub once a day for a new version.</span></p>
 </dialog>
 
 <!-- Confirm -->
-<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+<dialog id="confirm-dialog" aria-labelledby="confirm-h" aria-describedby="confirm-body">
 	<form id="confirm-form">
-		<h2 id="confirm-title"></h2>
-		<p id="confirm-body" class="sub"></p>
-		<div class="dialog-actions">
-			<button type="button" class="btn ghost" id="confirm-cancel">Cancel</button>
-			<button type="submit" class="btn danger" id="confirm-ok">OK</button>
-		</div>
+		<header><h2 id="confirm-h"></h2></header>
+		<p id="confirm-body"></p>
+		<footer><button type="button" class="btn quiet" id="confirm-cancel">Cancel</button><button type="submit" class="btn danger" id="confirm-ok">OK</button></footer>
 	</form>
 </dialog>
 
 <!-- Text input / settings text -->
-<dialog id="text-dialog" aria-labelledby="text-title">
+<dialog id="text-dialog" aria-labelledby="text-h">
 	<form id="text-form" novalidate>
-		<h2 id="text-title"></h2>
+		<header><h2 id="text-h"></h2></header>
 		<label for="text-input" id="text-input-label">Name</label>
-		<input id="text-input" autocomplete="off">
+		<input id="text-input" type="text" autocomplete="off" maxlength="60">
 		<textarea id="text-area" rows="9" spellcheck="false" aria-label="Settings"></textarea>
 		<p class="error" id="text-error" role="alert"></p>
-		<div class="dialog-actions">
-			<button type="button" class="btn ghost" id="text-cancel">Cancel</button>
-			<button type="submit" class="btn" id="text-ok">OK</button>
-		</div>
+		<footer><button type="button" class="btn quiet" id="text-cancel">Cancel</button><button type="submit" class="btn main" id="text-ok">OK</button></footer>
 	</form>
 </dialog>
 
 <!-- Uninstall -->
-<dialog id="uninstall-dialog" aria-labelledby="uninstall-title" aria-describedby="uninstall-body">
+<dialog id="uninstall-dialog" aria-labelledby="uninstall-h" aria-describedby="uninstall-body">
 	<form id="uninstall-form">
-		<h2 id="uninstall-title">Uninstall RealLine?</h2>
-		<p id="uninstall-body" class="sub"></p>
-		<label class="check" id="uninstall-data-row"><input type="checkbox" id="uninstall-data" checked><span>Also delete my sources, overlay style and chat sign-ins</span></label>
-		<p class="sub small" id="uninstall-note"></p>
+		<header><h2 id="uninstall-h">Uninstall RealLine?</h2></header>
+		<p id="uninstall-body"></p>
+		<label class="check" id="uninstall-data-row"><input type="checkbox" id="uninstall-data" checked><span>Also delete my chats, overlay style and chat sign-ins</span></label>
+		<p class="note" id="uninstall-note"></p>
 		<p class="error" id="uninstall-error" role="alert"></p>
-		<div class="dialog-actions">
-			<button type="button" class="btn ghost" id="uninstall-cancel">Cancel</button>
-			<button type="submit" class="btn danger" id="uninstall-ok">Uninstall</button>
-		</div>
+		<footer><button type="button" class="btn quiet" id="uninstall-cancel">Cancel</button><button type="submit" class="btn danger" id="uninstall-ok">Uninstall</button></footer>
 	</form>
 </dialog>
 
-<div id="menu" class="menu" role="menu" hidden></div>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="scrim" hidden></div>
+<div id="menu" role="menu" hidden></div>
+<div id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button type="button" id="toast-do" hidden></button></div>
 
 <script src="schema.js"></script>
 <script src="app.js"></script>

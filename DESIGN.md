@@ -4,15 +4,17 @@ How RealLine looks and behaves, and why. Read this before changing the UI.
 
 ## Direction
 
-**The original two-tab layout, in a clean, neutral dark style.** A sidebar layout with a
-Home checklist was tried on 2026-12-08 and rejected: it felt generic and added a page
-nobody needed. What people liked was having everything for sources on one screen and the
-overlay editor one click away.
+**"Dark classic": the calm, dark look of big apps people already know, like Twitch and YouTube.**
+A list on the left, the work in the middle, chat or settings on the right. Nothing themed, no
+unusual controls, one accent color. (Chosen by the owner on 2026-12-29. A metro map and a mixing
+desk were turned down as too themed, and so was a light version.)
 
-- Neutral greys, no tinted navy or glows. The only colors are the indigo accent (from the
-  RT logo), status colors and the platform logos.
-- Flat surfaces separated by 1 px hairlines, not boxes inside boxes.
-- One accent button per screen; everything else is quiet.
+- Three steps of dark grey tell parts of the window apart, not boxes and lines.
+- The only colors are the indigo accent, the platform logos, chatters' names and status.
+- One accent button per screen: **Copy OBS link**. Everything else is grey.
+- The overlay itself is always in view, on a picture of a stream, as it looks in OBS.
+- The advanced overlay editor is what opens first. Freedom over simplicity: every setting is
+  there, **Simple** is one click away.
 
 ## Who it's for
 
@@ -25,93 +27,91 @@ Streamers of any skill level. They come to do one job, usually minutes before go
 ## Layout
 
 ```
-┌───────────────────────────────────────────────────────────────────────────────┐
-│ [RT] RealLine   Sources ② ─ Chat Overlay Editor     ● OBS connected  [link] [Copy link] (?) │
-├───────────────────────────────────────────────────────┬───────────────────────┤
-│ Add a source                                          │ Live chat             │
-│ [Twitch] [YouTube] [Kick] [TikTok] [Facebook] …       │ [Test message] Clear  │
-│                                                       │ Jess: hi              │
-│ Your sources                                          │ Nova: gg              │
-│  tarik · Twitch  ● Listening · 12 messages  [Hide window] ⋯                  │
-└───────────────────────────────────────────────────────┴───────────────────────┘
-
-Chat Overlay Editor:  [Simple | All settings] ↶ ↷ ⋯  │  Background ▾  Width ▾   Demo chat ●
-                      Looks (preview cards)           │
-                      Settings                        │        live preview
-                                                      │  note ·············· [Test in OBS]
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ [RT] RealLine      ( ⌕ Add a chat: type a channel name… )   ● OBS connected (Copy OBS link) │
+├──────────────┬──────────────────────────────────────────────┬────────────────┤
+│ Chats        │  ┌ the overlay, as it is on stream ───────┐  │ Live chat      │
+│ Overlay      │  │                                        │  │ marco: hi      │
+│              │  └────────────────────────────────────────┘  │ aurora: gg     │
+│ Your chats   │  Your overlay        (Test message) (Edit)   │                │
+│  novaplays ●312  what needs a look, if anything            │                │
+│  Nova Plays ●148 Looks: ▣ ▣ ▣ ▣                            │ [test message] │
+│ Set up OBS   │                                              │                │
+│ Help         │  On Overlay: background, width, demo chat;   │ On Overlay:    │
+│              │  all looks                                   │ every setting  │
+└──────────────┴──────────────────────────────────────────────┴────────────────┘
 ```
 
-- The OBS link, a Copy button, a live **OBS connected / not connected** status and a
-  "How to add to OBS" guide (?) are always in the top bar.
-- Platform tiles are always on the Sources page; clicking one opens a short form.
-- Rarely used actions (reload, copy chat link, remove, copy/paste settings, reset) live in ⋯ menus.
+- **One box adds every chat.** A name is looked for on YouTube, Twitch, Kick, TikTok and Instagram at
+  once; a link goes to its own platform. Whoever would rather be asked picks the platform first.
+- **A chat's row is a button.** It opens a menu with what the chat is doing in a sentence, the switch
+  to turn it off, and everything else. If something helps (a log-in, a look at the page), that comes first.
+- **What needs a look** also shows under the overlay on Chats, with its button.
+- The middle column scrolls; the sides stay.
 
-## Research behind the details
-
-| Finding | Source | What we do |
-|---|---|---|
-| Defer advanced or rarely used options to a secondary view. | [NN/g: Progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) | The editor has **Simple** (looks + 8 key settings) and **All settings**. |
-| Empty states should give a direct path to the key task. | [NN/g: Empty states](https://www.nngroup.com/articles/empty-state-interface-design/) | "No sources yet. Pick a platform above to start reading chat." |
-| Streamlabs' chat box leads with pre-built styles, then simple controls, then code. | [Streamlabs Chat Box](https://streamlabs.com/obs-widgets/chat-box) | Looks first, settings second, custom CSS last. |
-| With Social Stream, platform-specific setup is where people get stuck. | [SSN Platform Setup Picker](https://socialstream.ninja/docs/platform-setup-picker.html) | Each platform's form says exactly what to type, gives an example, checks it as you type and shows the page it will open. |
-| Text needs 4.5:1 contrast, component boundaries 3:1, targets at least 24×24 px. | WCAG 2.2 AA (1.4.3, 1.4.11, 2.5.8) | Tokens below are checked against these. |
+| Width | What changes |
+|---|---|
+| 900 px and up | Three columns |
+| 700 to 899 px (tablets held upright) | The right side goes below the middle |
+| Under 700 px, or a phone on its side | One page at a time: Chats, Live chat, Overlay, with buttons at the bottom (at the left edge on its side). All settings is a page on top of Overlay; the phone's back button leaves it. Menus come up from the bottom. |
 
 ## Tokens
 
-All colors are CSS variables in `app/ui/style.css`. Contrast is measured on every surface.
+All colors are CSS variables in `app/ui/style.css`. Contrast is measured on the surfaces they're used on.
 
 | Token | Value | Use | Contrast |
 |---|---|---|---|
-| `--bg` | `#0b0b0d` | Window background | — |
-| `--surface-1` | `#111114` | Top bar, side panels, lists | — |
-| `--surface-2` | `#16161a` | Tiles, inputs, dialogs | — |
-| `--surface-3` | `#1d1d22` | Hover, secondary buttons | — |
-| `--line` | `#232328` | Dividers (decorative) | — |
-| `--line-strong` | `#686873` | Input and control borders | ≥3:1 |
-| `--text` | `#ededf0` | Main text | ≥14:1 |
-| `--text-2` | `#a1a1aa` | Secondary text | ≥6.5:1 |
-| `--text-3` | `#8a8a94` | Hints, captions | ≥4.9:1 |
-| `--accent` | `#4f46e5` | The one primary button per screen (white text) | 6.3:1 |
-| `--accent-hover` | `#4338ca` | Primary hover (darker) | 7.9:1 |
-| `--accent-text` | `#a5b4fc` | Active tab line, selected look, focus ring, links | ≥8:1 |
-| `--ok` / `--warn` / `--danger` | `#4ade80` / `#facc15` / `#f87171` | Status text | ≥6:1 |
-| `--danger-fill` | `#dc2626` | Destructive confirm buttons (white text) | 4.8:1 |
+| `--ground` | `#0f0f11` | Middle column, insides of fields | |
+| `--panel` | `#17171a` | Top bar, left list, right side | |
+| `--raised` | `#222226` | Notices, dialogs, the list under the search box | |
+| `--btn` / `--btn-hover` | `#2b2b31` / `#3a3a41` | Grey buttons, menus, the page you're on | |
+| `--hover` | `#26262b` | A row under the mouse | |
+| `--line` | `#2b2b31` | The few dividers there are | |
+| `--edge` | `#686873` | Borders of fields | 3:1 or more |
+| `--text` / `--text-2` / `--text-3` | `#f1f1f3` / `#a9a9b2` / `#8e8e98` | Text / secondary / placeholders | 13:1 / 6:1 / 5:1 or more |
+| `--accent` / `--accent-hover` | `#5b54f0` / `#655eff` | The main button, switches that are on (white on it) | 5.3:1 / 4.6:1 |
+| `--accent-text` | `#a5a1ff` | Links, focus rings, the look in use | 7:1 or more |
+| `--slider` | `#7b75ff` | Sliders, ticked boxes | |
+| `--ok` / `--live` / `--warn` / `--danger` | `#3ecf7a` / `#f04747` / `#ffc94d` / `#ff9a94` | OBS connected / a chat being read / needs a look / went wrong | Never color alone: words say it too |
 
-- **Type:** system font (Segoe UI Variable on Windows, SF Pro on macOS). Body 14/20,
-  secondary 13/18, captions 12/16 minimum, section headings 15 semibold, dialog titles 18.
-- **Shape:** 8 px controls, 10 px tiles and lists, 14 px dialogs.
-- **Depth:** flat; only dialogs, menus and toasts get a shadow.
-- **Motion:** 120 ms hover, 180 ms dialogs; off when the system asks for reduced motion.
-- **Targets:** buttons 34 px (30 px small), switches 40×24, nothing under 24 px.
+- **Type:** Inter, in the app itself (`app/ui/fonts/`, SIL Open Font License) so it looks the same offline.
+  14/20 for text, 13 for details, 16/600 for headings, 20/650 for page titles. Phones: 15 to 16.
+- **Shape:** buttons are pills (36 px high, 44 or more for fingers), fields and rows 8 px, pictures and
+  menus 12 px, dialogs 16 px.
+- **Depth:** flat. Only what floats (dialogs, menus, messages) has a shadow.
+- **Motion:** 120 ms on hover, 160 ms for dialogs, nothing when the system asks for reduced motion.
+- **Picture:** `lake.webp`, our own Blender scene, stands in for a stream. Kept small on purpose.
 
-## Components
+## Memory
 
-| Component | Notes |
-|---|---|
-| **Tab** | Text with a 2 px accent underline when active; `aria-current="page"`. Sources shows a count. |
-| **Button** | primary, secondary, ghost, danger; icon-only buttons have a tooltip and `aria-label`. |
-| **Platform tile** | Logo, name, and what you'll be asked for ("Channel name", "Live stream link"). |
-| **Source row** | Logo, name, platform, status in words ("● Listening · 12 messages"), Show/Hide window, ⋯ menu. A colored edge marks rows that need attention. |
-| **Input** | Label above, hint below, error replaces hint (`role="alert"`). |
-| **Switch / segmented control** | `role="switch"` / `role="radiogroup"`; arrow keys move between options. |
-| **Look card** | Mini preview of the look; the selected one has an accent border and a check. |
-| **Dialog, menu, toast** | Esc closes; menus open on click; toasts are polite live regions. |
+RealLine runs next to a game and OBS, so every page and picture has to earn its place.
+
+- The preview is the overlay page inside the app's own page (`srcdoc`), not a page from the overlay
+  server. That saves about 40 MB. It gets chat by `postMessage`.
+- While RealLine is minimized, or on another page on a phone, the preview is let go and new chat lines
+  wait undrawn.
+- The live chat keeps 150 messages. Measure before and after when something is added here.
 
 ## Copy rules
 
-- Sentence case ("Add source", not "Add Source").
-- Buttons say what happens: "Add source", "Copy link", "Remove source".
+- Sentence case ("Add a chat", not "Add Chat").
+- Buttons say what happens: "Copy OBS link", "Rename", "Turn on again".
 - Errors say what's wrong and how to fix it, in one or two short sentences.
-- Explain a term the first time it appears: "Add a **Browser** source in OBS (Sources → + → Browser)".
+- "Chat" is the word for what people add. ("Source" is OBS's word, and only used for OBS.)
+- Explain a term the first time it appears: "In OBS, find the **Sources** box, click **+** and choose **Browser**."
 
-## Accessibility check (WCAG 2.1 AA), 2026-12-08
+## Accessibility check (WCAG 2.1 AA), 2026-12-29
 
-Automated scan of both tabs: no text under 4.5:1 (look thumbnails are pictures and exempt),
-every control has a name, no target under 24×24 px. Keyboard: tab order top bar → page,
-Esc closes dialogs and menus, arrows work in menus and segmented controls. At 200% zoom the
-side panels stack under the main content. Not yet tested with NVDA or VoiceOver.
+Automated check of every page, menu and dialog: no text under 4.5:1, every control has a name, nothing
+under 24×24 px (40 px on touch screens, not counting switches, whose whole row can be tapped). Keyboard:
+the box to add chats comes first (also with `/`), then the left list, the middle and the right side; Esc
+closes menus, dialogs and the box; arrows move in menus, radio groups and the box's list. Not yet tested
+with NVDA or VoiceOver.
 
 ## The website
+
+*This is the website as it is now. It gets the look above together with the new app; the design for it is
+approved.*
 
 The app is quiet on purpose. The website (`app/site/`) has the opposite job: be remembered. It has
 its own look, and these rules keep it in one piece.

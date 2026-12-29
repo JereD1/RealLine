@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-overlay-html"
+description = "Enables the overlay_html command without any pre-configured scope."
+commands.allow = ["overlay_html"]
+
+[[permission]]
+identifier = "deny-overlay-html"
+description = "Denies the overlay_html command without any pre-configured scope."
+commands.deny = ["overlay_html"]

@@ -36,7 +36,7 @@ const YOUTUBE_EMPTY: &str = "https://www.youtube.com/robots.txt";
 const SCHEMA_JS: &str = include_str!("../../ui/schema.js");
 const RELAY_HTML: &str = include_str!("relay.html");
 /// Built-in address of the online overlay page, published to Netlify from app/overlay by
-/// netlify.toml. Users can host their own and set it under OBS help > Overlay web address.
+/// netlify.toml. Users can host their own and set it under Set up OBS > Host the overlay page yourself.
 const ONLINE_OVERLAY: &str = "https://realline.netlify.app/";
 const FIRST_PORT: u16 = 8789;
 /// Windows: browser settings for every RealLine window, so chat pages and the online link
@@ -61,6 +61,9 @@ struct Source {
     /// YouTube channels: streams (video ids) the person chose not to read.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     skip: Vec<String>,
+    /// Turned off by the person: kept in the list, but its chat isn't read.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    off: bool,
 }
 
 fn default_true() -> bool {
@@ -351,6 +354,9 @@ fn page_url(link: &str) -> Result<Url, String> {
 }
 
 fn open_source_window(app: &AppHandle, src: &Source) -> Result<(), String> {
+    if src.off {
+        return Ok(());
+    }
     open_page(app, src, page_url(&src.url)?, &build_init_script(&src.id, &src.url)?)
 }
 
@@ -430,7 +436,7 @@ mod native {
 /// seconds iOS allows after switching away; it can't keep reading chat after that.
 fn update_background(shared: &Shared) {
     #[cfg(mobile)]
-    native::call("background", json!({ "count": shared.saved.lock().unwrap().sources.len() }));
+    native::call("background", json!({ "count": shared.saved.lock().unwrap().sources.iter().filter(|s| !s.off).count() }));
     #[cfg(not(mobile))]
     let _ = shared;
 }
@@ -499,13 +505,18 @@ fn platform_name(id: &str) -> String {
 }
 
 #[cfg(desktop)]
+fn window_title(src: &Source) -> String {
+    format!("{} – {} chat · RealLine", src.label, platform_name(&src.platform))
+}
+
+#[cfg(desktop)]
 fn open_page(app: &AppHandle, src: &Source, url: Url, script: &str) -> Result<(), String> {
     let label = format!("src-{}", src.id);
     if app.get_webview_window(&label).is_some() {
         return Ok(());
     }
     let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(url))
-        .title(format!("{} – {} chat · RealLine", src.label, platform_name(&src.platform)))
+        .title(window_title(src))
         .inner_size(460.0, 720.0)
         .visible(src.visible)
         // macOS (14+) otherwise suspends hidden web views after ~5 minutes, which stops capture.
@@ -749,7 +760,7 @@ async fn add_source(
     let id = format!("{:x}", now_ms() * 1000 + (state.next_msg_id.fetch_add(1, Ordering::Relaxed) % 1000));
     // The chat page starts out of sight; "Open chat page" brings it up if the site wants a
     // log-in or a check.
-    let src = Source { id: id.clone(), platform, label, url, visible: false, skip: skip.unwrap_or_default() };
+    let src = Source { id: id.clone(), platform, label, url, visible: false, skip: skip.unwrap_or_default(), off: false };
     open_source_window(&app, &src)?;
     state.saved.lock().unwrap().sources.push(src.clone());
     state.persist();
@@ -762,14 +773,64 @@ async fn add_source(
 fn remove_source(app: AppHandle, window: tauri::Window, state: St<'_>, id: String) -> Result<(), String> {
     require_main(&window)?;
     state.saved.lock().unwrap().sources.retain(|s| s.id != id);
-    state.channels.lock().unwrap().remove(&id);
-    let extras: Vec<String> = state.extras.lock().unwrap().iter().filter(|e| e.channel == id).map(|e| e.source.id.clone()).collect();
-    close_page(&app, &state, &id);
-    for extra in &extras {
-        close_page(&app, &state, extra);
+    close_pages(&app, &state, &id);
+    state.persist();
+    update_background(&state);
+    emit_sources(&app, &state);
+    Ok(())
+}
+
+/// Turns a source off, which closes its chat pages and keeps it in the list, or on again.
+#[tauri::command]
+async fn set_source_on(app: AppHandle, window: tauri::Window, state: St<'_>, id: String, on: bool) -> Result<(), String> {
+    require_main(&window)?;
+    let src = {
+        let mut saved = state.saved.lock().unwrap();
+        let s = saved.sources.iter_mut().find(|s| s.id == id).ok_or("unknown source")?;
+        if s.off != on {
+            return Ok(());
+        }
+        s.off = !on;
+        s.visible = false;
+        s.clone()
+    };
+    if on {
+        // Turned off just now: its old window is still there for a moment, and would be taken
+        // for the new one.
+        #[cfg(desktop)]
+        for _ in 0..60 {
+            if app.get_webview_window(&format!("src-{id}")).is_none() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        open_source_window(&app, &src)?;
+    } else {
+        close_pages(&app, &state, &id);
     }
     state.persist();
     update_background(&state);
+    emit_sources(&app, &state);
+    Ok(())
+}
+
+#[tauri::command]
+fn rename_source(app: AppHandle, window: tauri::Window, state: St<'_>, id: String, label: String) -> Result<(), String> {
+    require_main(&window)?;
+    let label: String = label.trim().chars().take(60).collect();
+    if label.is_empty() {
+        return Err("Type a name.".into());
+    }
+    {
+        let mut saved = state.saved.lock().unwrap();
+        let s = saved.sources.iter_mut().find(|s| s.id == id).ok_or("unknown source")?;
+        s.label = label;
+        #[cfg(desktop)]
+        if let Some(w) = app.get_webview_window(&format!("src-{id}")) {
+            let _ = w.set_title(&window_title(s));
+        }
+    }
+    state.persist();
     emit_sources(&app, &state);
     Ok(())
 }
@@ -820,6 +881,9 @@ async fn reload_source(app: AppHandle, window: tauri::Window, state: St<'_>, id:
 /// Loads a chat page again in the same window. Closing it and opening a new one doesn't
 /// work: the old window is still there for a moment, so no new one was opened.
 fn load_again(app: &AppHandle, shared: &Shared, src: &Source) -> Result<(), String> {
+    if src.off {
+        return Ok(());
+    }
     shared.status.lock().unwrap().remove(&src.id);
     #[cfg(mobile)]
     {
@@ -834,6 +898,16 @@ fn load_again(app: &AppHandle, shared: &Shared, src: &Source) -> Result<(), Stri
         None => open_source_window(app, src)?,
     }
     Ok(())
+}
+
+/// Closes all chat pages of a source: its own, and those of a YouTube channel's other streams.
+fn close_pages(app: &AppHandle, shared: &Shared, id: &str) {
+    shared.channels.lock().unwrap().remove(id);
+    let extras: Vec<String> = shared.extras.lock().unwrap().iter().filter(|e| e.channel == id).map(|e| e.source.id.clone()).collect();
+    close_page(app, shared, id);
+    for extra in &extras {
+        close_page(app, shared, extra);
+    }
 }
 
 /// Closes a source's chat page and forgets its status.
@@ -907,7 +981,7 @@ fn plan_streams(streams: &[LiveStream], skip: &[String], reading: Option<(&str, 
 fn update_channel(app: &AppHandle, shared: &Shared, id: &str, reading: Option<String>, mut found: Channel) -> Value {
     // Only a source that is a YouTube channel has other streams to open.
     let is_channel = |s: &Source| Url::parse(&s.url).is_ok_and(|u| youtube_channel(&u).is_some());
-    let Some(src) = shared.source(id).filter(is_channel) else { return Value::Null };
+    let Some(src) = shared.source(id).filter(|s| is_channel(s) && !s.off) else { return Value::Null };
     let safe = |v: &str| v.len() == 11 && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
     found.streams.retain(|s| safe(&s.video));
     found.streams.truncate(200);
@@ -941,6 +1015,7 @@ fn update_channel(app: &AppHandle, shared: &Shared, id: &str, reading: Option<St
             url: format!("https://www.youtube.com/live_chat?is_popout=1&v={}", s.video),
             visible: false,
             skip: Vec::new(),
+            off: false,
         };
         shared.extras.lock().unwrap().push(ExtraPage { source: extra.clone(), channel: id.to_string(), video: s.video.clone(), missed: 0 });
         if let Err(e) = open_source_window(app, &extra) {
@@ -1010,6 +1085,7 @@ async fn youtube_lookup_page(app: AppHandle, window: tauri::Window, state: St<'_
         url: String::new(),
         visible: false,
         skip: Vec::new(),
+        off: false,
     };
     let script = YOUTUBE_CHANNEL
         .replacen("__SOURCE_ID__", &json!(LOOKUP).to_string(), 1)
@@ -1227,6 +1303,13 @@ fn clear_overlay(window: tauri::Window, state: St<'_>) -> Result<(), String> {
     require_main(&window)?;
     state.broadcast("clear", Value::Null);
     Ok(())
+}
+
+/// The overlay page, for the preview in the app's own window.
+#[tauri::command]
+fn overlay_html(window: tauri::Window) -> Result<&'static str, String> {
+    require_main(&window)?;
+    OVERLAY.get_file("overlay.html").and_then(|f| f.contents_utf8()).ok_or_else(|| "the overlay page is missing".into())
 }
 
 fn relay_message(app: &AppHandle, shared: &Shared, source: &str, mut payload: Value) {
@@ -1791,12 +1874,15 @@ pub fn run() {
             check_source_url,
             add_source,
             remove_source,
+            set_source_on,
+            rename_source,
             set_source_visible,
             reload_source,
             get_overlay_config,
             set_overlay_config,
             send_test_message,
             clear_overlay,
+            overlay_html,
             new_overlay_link,
             set_online_base,
             uninstall_info,
@@ -1877,6 +1963,17 @@ mod tests {
         // A ninth stream starts: the eight being read stay.
         let extras: Vec<(&str, u8)> = names[1..8].iter().map(|v| (v.as_str(), 0)).collect();
         assert_eq!(plan_streams(&many[..9], &[], Some(("v0", 0)), &extras), StreamPlan::default());
+    }
+
+    #[test]
+    fn remembers_what_is_off() {
+        // Saved by an older version: on.
+        let old = r#"{"id":"1","platform":"kick","label":"Nova","url":"https://kick.com/popout/nova/chat","visible":false}"#;
+        let mut src: Source = serde_json::from_str(old).unwrap();
+        assert!(!src.off);
+        assert!(!serde_json::to_string(&src).unwrap().contains("off"));
+        src.off = true;
+        assert!(serde_json::from_str::<Source>(&serde_json::to_string(&src).unwrap()).unwrap().off);
     }
 
     #[test]

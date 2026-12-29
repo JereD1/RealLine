@@ -69,7 +69,7 @@
 	body.no-name .name, body.no-icon .picon, body.no-badges .badges, body.no-member .member { display: none; }
 	.text img { height: var(--emote); vertical-align: middle; }
 	/* Icons in event lines (e.g. Twitch watch streaks) arrive without a size of their own. */
-	.text svg { height: var(--emote); width: var(--emote); vertical-align: middle; }
+	.text svg { height: var(--emote); width: var(--emote); vertical-align: middle; fill: currentColor; }
 	.text img.content { height: auto; max-height: 160px; max-width: 100%; display: block; margin-top: 6px; border-radius: 8px; }
 	.amount { display: inline-block; margin-top: 4px; font-weight: 900; color: #1a1300; background: var(--donation); padding: 1px 8px; border-radius: 999px; font-size: .9em; text-shadow: none; }
 	.msg.donation { border-color: var(--donation) !important; box-shadow: 0 0 0 2px var(--donation), 0 4px 18px rgba(0,0,0,.4); }
@@ -104,7 +104,8 @@
 (function () {
 	var S = window.REALLINE;
 	var params = new URLSearchParams(location.search);
-	var preview = params.has("preview");
+	// The preview: in the app's own window (by its frame's name), or on the website and by hand (?preview).
+	var inApp = window.name === "realline-preview", preview = inApp || params.has("preview");
 	if (preview) document.body.classList.add("preview");
 	var chat = document.getElementById("chat");
 	var cfg = S.withDefaults({});
@@ -206,7 +207,8 @@
 		return hit;
 	}
 
-	function textOf(html) { var d = document.createElement("div"); d.innerHTML = html || ""; return d.textContent || ""; }
+	// In a template, so that pictures in it aren't loaded.
+	function textOf(html) { var t = document.createElement("template"); t.innerHTML = html || ""; return t.content.textContent || ""; }
 	// Emotes and emoji often arrive as images with no text at all; they still count as a message.
 	function hasPictures(html) { return /<(img|svg)[\s>]/i.test(String(html || "")); }
 
@@ -379,8 +381,8 @@
 	}
 	function connect() {
 		if (session) return connectOnline();
-		// The looks demo on the website: chat arrives by postMessage, so there's nothing to connect to.
-		if (preview && document.getElementById("home")) return;
+		// In the app and in the looks demo on the website, chat arrives by postMessage: nothing to connect to.
+		if (inApp || (preview && document.getElementById("home"))) return;
 		if (location.protocol === "https:") {
 			statusEl.textContent = "This link is missing its session code. Copy the overlay link from RealLine again.";
 			statusEl.classList.add("show");
